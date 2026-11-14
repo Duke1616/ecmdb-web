@@ -122,6 +122,8 @@ const handleOpenNewTab = () => {
   const blob = new Blob([props.content], { type: "text/xml;charset=utf-8" })
   const url = URL.createObjectURL(blob)
   window.open(url, "_blank")
+  // 新标签页异步加载 blob，立即 revoke 会致其空白；延时释放避免对象 URL 泄漏
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 </script>
 

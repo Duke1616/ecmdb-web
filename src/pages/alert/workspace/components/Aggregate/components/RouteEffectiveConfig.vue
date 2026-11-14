@@ -179,6 +179,7 @@ import type { AggregateGroupRule } from "@/api/alert/aggregate/types"
 import { getConfigApi } from "@/api/alert/escalation"
 import { getTemplateDetailApi } from "@/api/alert/template"
 import { detailTemplateApi } from "@/api/ticket/template"
+import { getReceiverTypeLabel } from "@/pages/alert/utils/receiver"
 
 const props = defineProps<{
   effective: NonNullable<AggregateGroupRule["effective"]>
@@ -264,15 +265,6 @@ function formatSeconds(s: number) {
   const d = Math.floor(h / 24)
   if (h % 24 !== 0) return `${h}小时`
   return `${d}天`
-}
-
-function getReceiverTypeLabel(type: string) {
-  const labels: Record<string, string> = {
-    user: "用户",
-    team: "团队",
-    oncall: "排班"
-  }
-  return labels[type] || type
 }
 
 function ticketModeLabel(mode?: string) {

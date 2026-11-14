@@ -42,7 +42,7 @@ import ExecutionPoolManagerDialog from "./components/ExecutionPoolManagerDialog.
 import CustomTabs from "@@/components/Tabs/CustomTabs.vue"
 import ProGovernanceLayout from "@/common/components/ProGovernancePage/ProGovernanceLayout.vue"
 import { useUserStore } from "@/pinia/stores/user"
-import { isSystemTenant } from "@/pages/alert/template/utils"
+import { isSystemTenant } from "@@/utils/tenant-display"
 import { ResourceKind } from "@/api/task/resource/type"
 
 type ResourceTabName = "executor" | "worker"

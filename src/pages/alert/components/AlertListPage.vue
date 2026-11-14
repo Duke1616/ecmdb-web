@@ -67,7 +67,7 @@
         <template #level="{ row }">
           <div class="level-cell">
             <span class="level-dot" :class="getLevelClass(row.level)" />
-            <el-tag :type="getLevelTagType(row.level)" effect="light">{{ getLevelText(row.level) }}</el-tag>
+            <el-tag :type="getSeverityTagType(row.level)" effect="light">{{ getSeverityCode(row.level) }}</el-tag>
           </div>
         </template>
 
@@ -158,7 +158,7 @@
         <div class="detail-grid">
           <div class="detail-item">
             <span>告警等级</span>
-            <strong>{{ getLevelText(selectedAlert.level) }}</strong>
+            <strong>{{ getSeverityCode(selectedAlert.level) }}</strong>
           </div>
           <div class="detail-item">
             <span>持续时间</span>
@@ -204,6 +204,7 @@ import OperateBtn from "@/common/components/OperateBtn/index.vue"
 import { Drawer } from "@/common/components/Dialogs"
 import { ALERT_CAPABILITIES } from "@/common/auth/capability"
 import { getDatasourceTypeIcon, getDatasourceTypeName } from "@/pages/alert/utils/datasourceMeta"
+import { getSeverityCode, getSeverityTagType } from "@@/utils/severity"
 import type { Column } from "@/common/components/DataTable/types"
 
 type AlertPageMode = "current" | "history"
@@ -353,14 +354,6 @@ const handleOperateEvent = (alert: Alert, action: string) => {
 const openDetail = (alert: Alert) => {
   selectedAlert.value = alert
   detailVisible.value = true
-}
-
-const getLevelText = (level: number) => `P${Math.max(level - 1, 0)}`
-
-const getLevelTagType = (level: number) => {
-  if (level <= 2) return "danger"
-  if (level <= 4) return "warning"
-  return "info"
 }
 
 const getLevelClass = (level: number) => {

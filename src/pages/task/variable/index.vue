@@ -103,7 +103,7 @@ import DataTable from "@/common/components/DataTable/index.vue"
 import OperateBtn from "@/common/components/OperateBtn/index.vue"
 import { FormDialog } from "@/common/components/Dialogs"
 import { usePagination } from "@/common/composables/usePagination"
-import { formatTimestamp } from "@/common/utils/day"
+import { formatTimestamp, toMillis } from "@/common/utils/day"
 import { TASK_CAPABILITIES } from "@/common/auth/capability"
 import { createVariableApi, deleteVariableApi, listVariablesApi, updateVariableApi } from "@/api/task/variable"
 import type { CreateVariableReq, VariableVO } from "@/api/task/variable/type"
@@ -242,8 +242,7 @@ const handleDialogClosed = () => {
 
 const formatVariableTime = (timestamp?: number) => {
   if (!timestamp) return "-"
-  const normalized = timestamp < 10000000000 ? timestamp * 1000 : timestamp
-  return formatTimestamp(normalized)
+  return formatTimestamp(toMillis(timestamp))
 }
 
 watch([() => paginationData.currentPage, () => paginationData.pageSize], loadVariables, { immediate: true })

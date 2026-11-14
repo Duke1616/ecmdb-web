@@ -189,6 +189,7 @@ import type { SaveInhibitRuleReq } from "@/api/alert/inhibit/types"
 import { MatchType } from "@/api/alert/inhibit/types"
 import type { FormInstance } from "element-plus"
 import { clearZeroValues } from "@@/utils"
+import { toMillis } from "@@/utils/day"
 import { useMatcher } from "@@/composables/useMatcher"
 
 interface Props {
@@ -307,12 +308,7 @@ const timestampToDateTime = (timestamp: number): string => {
     return ""
   }
 
-  // 如果时间戳看起来是秒级时间戳（10位数字），转换为毫秒
-  let actualTimestamp = timestamp
-  if (timestamp.toString().length === 10) {
-    actualTimestamp = timestamp * 1000
-  }
-
+  const actualTimestamp = toMillis(timestamp)
   const date = new Date(actualTimestamp)
 
   // 检查日期是否有效

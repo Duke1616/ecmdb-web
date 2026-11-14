@@ -194,6 +194,7 @@ import {
 import type { SaveInhibitRuleReq, InhibitRule } from "@/api/alert/inhibit/types"
 import { useInhibitUtils } from "./composables/useInhibitUtils"
 import { useMatcher } from "@@/composables/useMatcher"
+import { toMillis } from "@@/utils/day"
 import { ALERT_CAPABILITIES } from "@/common/auth/capability"
 import AuthButton from "@/common/components/Auth/AuthButton.vue"
 import WorkspaceSectionPage from "../WorkspaceSectionPage.vue"
@@ -429,12 +430,7 @@ const isTimeWindowExpired = (timeWindow: any): boolean => {
   }
 
   const now = Date.now()
-  let endTime = timeWindow.end
-
-  // 如果时间戳是秒级，转换为毫秒
-  if (timeWindow.end.toString().length === 10) {
-    endTime = timeWindow.end * 1000
-  }
+  const endTime = toMillis(timeWindow.end)
 
   return now > endTime
 }
@@ -446,12 +442,7 @@ const formatTime = (timestamp: number): string => {
     return "无效时间"
   }
 
-  // 如果时间戳看起来是秒级时间戳（10位数字），转换为毫秒
-  let actualTimestamp = timestamp
-  if (timestamp.toString().length === 10) {
-    actualTimestamp = timestamp * 1000
-  }
-
+  const actualTimestamp = toMillis(timestamp)
   const date = new Date(actualTimestamp)
 
   // 检查日期是否有效

@@ -196,7 +196,7 @@ import ProjectArtifactManager from "@/pages/task/artifact/components/ProjectArti
 import ProjectDeleteDialog from "@/pages/task/codebook/components/ProjectDeleteDialog.vue"
 import { FormDialog } from "@/common/components/Dialogs"
 import { usePagination } from "@/common/composables/usePagination"
-import { formatTimestamp } from "@/common/utils/day"
+import { formatTimestamp, toMillis } from "@/common/utils/day"
 import { TASK_CAPABILITIES } from "@/common/auth/capability"
 import {
   archiveProjectApi,
@@ -516,8 +516,7 @@ function handleProjectViewChange(view: string) {
 
 function formatProjectTime(timestamp?: number) {
   if (!timestamp) return "-"
-  const normalized = timestamp < 10000000000 ? timestamp * 1000 : timestamp
-  return formatTimestamp(normalized)
+  return formatTimestamp(toMillis(timestamp))
 }
 
 // 监听分页变更

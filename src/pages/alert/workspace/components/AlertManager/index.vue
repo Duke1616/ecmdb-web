@@ -30,8 +30,8 @@
       <!-- 告警等级插槽 -->
       <template #level="{ row }">
         <div class="level-cell">
-          <el-tag :type="getSeverityType(row.level)" size="small">
-            {{ getSeverityLabel(row.level) }}
+          <el-tag :type="getSeverityTagType(row.level)" size="small">
+            {{ getSeverityCode(row.level) }}
           </el-tag>
         </div>
       </template>
@@ -99,6 +99,7 @@ import { usePagination } from "@/common/composables/usePagination"
 import DataTable from "@@/components/DataTable/index.vue"
 import OperateBtn from "@@/components/OperateBtn/index.vue"
 import WorkspaceSectionPage from "../WorkspaceSectionPage.vue"
+import { getSeverityCode, getSeverityTagType } from "@@/utils/severity"
 import { View, Check, Close } from "@element-plus/icons-vue"
 
 const props = defineProps<{
@@ -183,30 +184,6 @@ const loadAlerts = async () => {
 const getAlertTitle = (alert: Alert) => {
   // 优先使用 labels 中的 alertname，否则使用数据源名称
   return alert.labels.alertname || alert.data_source.name || `告警-${alert.id}`
-}
-
-// 获取严重级别标签
-const getSeverityLabel = (level: number) => {
-  const labels = {
-    1: "P0",
-    2: "P1",
-    3: "P2",
-    4: "P3",
-    5: "P4"
-  }
-  return labels[level as keyof typeof labels] || "P3"
-}
-
-// 获取严重级别类型
-const getSeverityType = (level: number): "primary" | "success" | "warning" | "info" | "danger" => {
-  const types: Record<number, "primary" | "success" | "warning" | "info" | "danger"> = {
-    1: "danger", // P0
-    2: "danger", // P1
-    3: "warning", // P2
-    4: "info", // P3
-    5: "info" // P4
-  }
-  return types[level] || "info"
 }
 
 // 格式化持续时间

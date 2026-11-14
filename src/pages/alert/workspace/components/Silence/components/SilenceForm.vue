@@ -132,6 +132,7 @@ import type { FormInstance, FormRules } from "element-plus"
 import { Clock, Filter, Plus, Setting } from "@element-plus/icons-vue"
 import { MatchType } from "@@/constants/match-type"
 import { useMatcher } from "@@/composables/useMatcher"
+import { toMillis } from "@@/utils/day"
 import type { Matcher, SaveSilenceRuleReq } from "@/api/alert/silence/types"
 
 const formData = defineModel<SaveSilenceRuleReq>("formData", { required: true })
@@ -183,7 +184,7 @@ const formRules: FormRules = {
 
 const normalizeTimestamp = (timestamp: number) => {
   if (!timestamp || timestamp <= 0) return 0
-  return timestamp.toString().length === 10 ? timestamp * 1000 : timestamp
+  return toMillis(timestamp)
 }
 
 const formatDateTime = (date: Date): string => {

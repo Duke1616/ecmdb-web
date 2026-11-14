@@ -5,6 +5,9 @@
 import { ESCALATION_LOGIC_TYPES, RECEIVER_TYPES } from "@/api/alert/escalation/types"
 import type { CreateConfigReq, ReceiverRef } from "@/api/alert/escalation/types"
 import type { RouteLocationNormalizedLoaded, Router } from "vue-router"
+import { getReceiverTypeLabel } from "@/pages/alert/utils/receiver"
+
+export { getReceiverTypeLabel }
 
 export const ESCALATION_STEP_ROUTE_NAME = "EscalationStepGovernance"
 export const ESCALATION_STEP_CONFIG_PARAM = "config_id"
@@ -68,19 +71,6 @@ export const formatTimestamp = (timestamp: number): string => {
     minute: "2-digit",
     second: "2-digit"
   })
-}
-
-/**
- * 获取接收者类型标签
- */
-export const getReceiverTypeLabel = (type: string) => {
-  const typeMap = {
-    [RECEIVER_TYPES.USER]: "用户",
-    [RECEIVER_TYPES.TEAM]: "团队",
-    [RECEIVER_TYPES.DEPARTMENT]: "部门",
-    [RECEIVER_TYPES.ONCALL]: "排班"
-  }
-  return typeMap[type as keyof typeof typeMap] || "未知类型"
 }
 
 /**

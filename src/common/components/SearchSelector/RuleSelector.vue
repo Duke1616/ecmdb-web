@@ -19,8 +19,8 @@
 
     <!-- 自定义元数据显示 -->
     <template #meta="{ item }">
-      <el-tag :type="getLevelTagType(item.level)" size="small">
-        {{ getLevelPriority(item.level) }}
+      <el-tag :type="getSeverityTagType(item.level)" size="small">
+        {{ getSeverityCode(item.level) }}
       </el-tag>
       <el-tag :type="item.enabled ? 'success' : 'info'" size="small">
         {{ item.enabled ? "已启用" : "已禁用" }}
@@ -32,6 +32,7 @@
 <script setup lang="ts">
 import SearchSelectorBase from "./Base.vue"
 import { listRulesByKeywordApi, getRuleApi } from "@/api/alert/rule"
+import { getSeverityCode, getSeverityTagType } from "@@/utils/severity"
 
 interface Props {
   modelValue?: number
@@ -64,27 +65,5 @@ const loadRules = async (params: any) => {
 // 定义获取单个规则详情函数
 const getRuleById = async (id: string | number) => {
   return await getRuleApi(id as number)
-}
-
-// 获取告警级别优先级
-const getLevelPriority = (level: number) => {
-  const levels = ["", "P0", "P1", "P2", "P3", "P4"]
-  return levels[level] || ""
-}
-
-// 获取告警级别标签类型
-const getLevelTagType = (level: number) => {
-  switch (level) {
-    case 1:
-    case 2:
-      return "danger"
-    case 3:
-      return "warning"
-    case 4:
-    case 5:
-      return "info"
-    default:
-      return "info"
-  }
 }
 </script>

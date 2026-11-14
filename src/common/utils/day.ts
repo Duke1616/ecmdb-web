@@ -41,5 +41,10 @@ function formatTimestamp(timestamp: number | string | undefined) {
   return `${year}-${month}-${day} ${hour}:${minute}:${second}`
 }
 
+// 小于 1e12 视为秒级时间戳（毫秒值约从 1e12 起），统一归一化为毫秒
+function toMillis(value: number): number {
+  return value > 0 && value < 1e12 ? value * 1000 : value
+}
+
 // 统一导出
-export { formatDate, formatTimestamp }
+export { formatDate, formatTimestamp, toMillis }

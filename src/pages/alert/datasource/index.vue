@@ -122,7 +122,7 @@ import {
 } from "@/pages/alert/utils/datasourceMeta"
 import type { Column } from "@@/components/DataTable/types"
 
-const { paginationData, handleCurrentChange, handleSizeChange } = usePagination()
+const { paginationData } = usePagination()
 const loading = ref(false)
 
 // 搜索表单
@@ -207,6 +207,18 @@ const listDatasources = () => {
     .finally(() => {
       loading.value = false
     })
+}
+
+// 翻页 / 改变每页条数时重新查询
+const handleCurrentChange = (page: number) => {
+  paginationData.currentPage = page
+  listDatasources()
+}
+
+const handleSizeChange = (size: number) => {
+  paginationData.pageSize = size
+  paginationData.currentPage = 1
+  listDatasources()
 }
 
 // 数据源类型已写死，不需要从后端获取

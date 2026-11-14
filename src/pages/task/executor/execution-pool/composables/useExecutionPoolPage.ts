@@ -2,7 +2,7 @@ import { computed, onMounted, reactive, ref, watch } from "vue"
 import { ElMessage, ElMessageBox } from "element-plus"
 import { usePagination } from "@/common/composables/usePagination"
 import { useUserStore } from "@/pinia/stores/user"
-import { isSystemTenant } from "@/pages/alert/template/utils"
+import { isSystemTenant } from "@@/utils/tenant-display"
 import { listTenantsApi, listTenantsByIdsApi } from "@/api/iam/tenant"
 import {
   bindExecutionPoolAdminApi,

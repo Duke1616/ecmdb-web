@@ -77,6 +77,7 @@ import { ElMessage, type FormInstance, type FormRules } from "element-plus"
 import { Clock } from "@element-plus/icons-vue"
 import type { InhibitRule } from "@/api/alert/inhibit/types"
 import { renewalTimeWindowApi } from "@/api/alert/inhibit"
+import { toMillis } from "@@/utils/day"
 
 interface Props {
   rule: InhibitRule | null
@@ -152,11 +153,7 @@ const formatTime = (timestamp: number): string => {
     return "无效时间"
   }
 
-  let actualTimestamp = timestamp
-  if (timestamp.toString().length === 10) {
-    actualTimestamp = timestamp * 1000
-  }
-
+  const actualTimestamp = toMillis(timestamp)
   const date = new Date(actualTimestamp)
   if (isNaN(date.getTime())) {
     return "无效时间"
@@ -206,12 +203,7 @@ const timestampToDateTime = (timestamp: number): string => {
     return ""
   }
 
-  // 如果时间戳看起来是秒级时间戳（10位数字），转换为毫秒
-  let actualTimestamp = timestamp
-  if (timestamp.toString().length === 10) {
-    actualTimestamp = timestamp * 1000
-  }
-
+  const actualTimestamp = toMillis(timestamp)
   const date = new Date(actualTimestamp)
 
   // 检查日期是否有效

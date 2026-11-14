@@ -123,8 +123,8 @@
 
           <template #level="{ row }">
             <el-tooltip :content="getLevelDescription(row.level)" placement="top">
-              <el-tag :type="getLevelTagType(row.level)" effect="light">
-                {{ getLevelPriority(row.level) }}
+              <el-tag :type="getSeverityTagType(row.level)" effect="light">
+                {{ getSeverityCode(row.level) }}
               </el-tag>
             </el-tooltip>
           </template>
@@ -205,6 +205,7 @@ import {
   updateRuleGroupApi
 } from "@/api/alert/rule"
 import { ALERT_LEVEL_OPTIONS, type ListRulesReq, type Rule, type RuleGroup } from "@/api/alert/rule/types/rule"
+import { getSeverityCode, getSeverityTagType } from "@@/utils/severity"
 import type { Column } from "@@/components/DataTable/types"
 import RuleGroupForm from "./components/RuleGroupForm.vue"
 import RuleFormDrawer from "./components/RuleFormDrawer.vue"
@@ -260,27 +261,9 @@ const handlePageSizeChange = (size: number) => {
   loadRules()
 }
 
-const getLevelPriority = (level: number) => {
-  const option = ALERT_LEVEL_OPTIONS.find((item) => item.value === level)
-  return option?.priority || ""
-}
-
 const getLevelDescription = (level: number) => {
   const option = ALERT_LEVEL_OPTIONS.find((item) => item.value === level)
   return option?.description || ""
-}
-
-const getLevelTagType = (level: number) => {
-  switch (level) {
-    case 1:
-    case 2:
-      return "danger"
-    case 3:
-    case 4:
-      return "warning"
-    default:
-      return "info"
-  }
 }
 
 const formatEvalInterval = (interval: number) => {

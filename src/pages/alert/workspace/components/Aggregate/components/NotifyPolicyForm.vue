@@ -72,6 +72,7 @@ import { computed, ref, watch } from "vue"
 import { Close, Delete, Setting } from "@element-plus/icons-vue"
 import type { ReceiverRef } from "@/api/alert/aggregate/types"
 import { getTemplateDetailApi } from "@/api/alert/template"
+import { getReceiverTypeLabel } from "@/pages/alert/utils/receiver"
 import AlertTemplatePicker from "@@/components/Pickers/AlertTemplatePicker/index.vue"
 
 interface Props {
@@ -170,15 +171,6 @@ function handleRemoveReceiver(receiver: ReceiverRef) {
 // 清空接收人
 function handleClearReceivers() {
   emit("update:receivers", [])
-}
-
-function getReceiverTypeLabel(type: string) {
-  const labels: Record<string, string> = {
-    user: "用户",
-    team: "团队",
-    oncall: "排班"
-  }
-  return labels[type] || type
 }
 </script>
 

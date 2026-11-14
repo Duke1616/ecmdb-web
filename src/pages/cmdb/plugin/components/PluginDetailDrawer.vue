@@ -175,6 +175,7 @@ import { computed } from "vue"
 import { Connection, Cpu, Document, Operation, Setting } from "@element-plus/icons-vue"
 import { Drawer } from "@/common/components/Dialogs"
 import AppIcon from "@/common/components/AppIcon/index.vue"
+import { toMillis } from "@/common/utils/day"
 import { type PluginBindingDetail, type PluginDetail, type PluginModelOption } from "@/api/cmdb/plugin/types/plugin"
 
 const visible = defineModel<boolean>({ default: false })
@@ -205,13 +206,9 @@ const modelNameMap = computed(() => {
   return new Map(props.models.map((item) => [item.uid, item.name || item.uid]))
 })
 
-const normalizeTimestamp = (value: number) => {
-  return value > 0 && value < 1_000_000_000_000 ? value * 1000 : value
-}
-
 const formatTimestamp = (value?: number) => {
   if (!value) return "-"
-  const date = new Date(normalizeTimestamp(value))
+  const date = new Date(toMillis(value))
   if (Number.isNaN(date.getTime())) return "-"
   return new Intl.DateTimeFormat("zh-CN", {
     month: "2-digit",

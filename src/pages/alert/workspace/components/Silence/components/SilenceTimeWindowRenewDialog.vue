@@ -62,6 +62,7 @@ import { computed, nextTick, ref, watch } from "vue"
 import { ElMessage, type FormInstance, type FormRules } from "element-plus"
 import { Clock } from "@element-plus/icons-vue"
 import { renewalSilenceTimeWindowApi } from "@/api/alert/silence"
+import { toMillis } from "@@/utils/day"
 import type { SilenceRule } from "@/api/alert/silence/types"
 
 const props = defineProps<{
@@ -100,7 +101,7 @@ const formRules: FormRules = {
 
 const normalizeTimestamp = (timestamp: number) => {
   if (!timestamp || timestamp <= 0) return 0
-  return timestamp.toString().length === 10 ? timestamp * 1000 : timestamp
+  return toMillis(timestamp)
 }
 
 const formatTime = (timestamp: number): string => {

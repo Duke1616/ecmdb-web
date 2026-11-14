@@ -120,7 +120,7 @@ const capabilities = TASK_CAPABILITIES
 import { find, findIndex, orderBy } from "lodash-es"
 import { Drawer, FormDialog } from "@/common/components/Dialogs"
 import CodeEditor from "@/common/components/CodeEditor/index.vue"
-import { formatTimestamp } from "@/common/utils/day"
+import { formatTimestamp, toMillis } from "@/common/utils/day"
 import {
   createCodebookVersionApi,
   detailCodebookVersionApi,
@@ -273,8 +273,7 @@ function handleClosed() {
 
 function formatVersionTime(timestamp?: number) {
   if (!timestamp) return "-"
-  const normalized = timestamp < 10000000000 ? timestamp * 1000 : timestamp
-  return formatTimestamp(normalized)
+  return formatTimestamp(toMillis(timestamp))
 }
 
 defineExpose({ open })

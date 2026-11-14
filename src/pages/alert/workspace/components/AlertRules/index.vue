@@ -22,7 +22,7 @@
           <div class="rule-header">
             <div class="rule-info">
               <div class="rule-meta">
-                <el-tag :type="getSeverityType(rule.level)" size="small">
+                <el-tag :type="getSeverityTagType(rule.level)" size="small">
                   {{ getSeverityLabel(rule.level) }}
                 </el-tag>
                 <el-tag :type="rule.enabled ? 'success' : 'info'" size="small">
@@ -75,6 +75,7 @@ import { listRulesByWorkspaceApi } from "@/api/alert/rule"
 import type { ListRulesByWorkspaceReq, Rule } from "@/api/alert/rule/types/rule"
 import CollapsibleSection from "@@/components/CollapsibleSection/index.vue"
 import WorkspaceSectionPage from "../WorkspaceSectionPage.vue"
+import { getSeverityLabel, getSeverityTagType } from "@@/utils/severity"
 
 const props = defineProps<{
   workspaceId: number
@@ -107,30 +108,6 @@ const loadRules = async () => {
   } finally {
     loading.value = false
   }
-}
-
-// 获取严重级别类型
-const getSeverityType = (level: number): "primary" | "success" | "warning" | "info" | "danger" => {
-  const severityMap: Record<number, "primary" | "success" | "warning" | "info" | "danger"> = {
-    1: "danger", // EMERGENCY
-    2: "danger", // CRITICAL
-    3: "warning", // ERROR
-    4: "warning", // WARNING
-    5: "info" // INFO
-  }
-  return severityMap[level] || "info"
-}
-
-// 获取严重级别标签
-const getSeverityLabel = (level: number) => {
-  const severityMap: Record<number, string> = {
-    1: "P0 紧急",
-    2: "P1 严重",
-    3: "P2 错误",
-    4: "P3 警告",
-    5: "P4 信息"
-  }
-  return severityMap[level] || `级别${level}`
 }
 
 // 分页处理

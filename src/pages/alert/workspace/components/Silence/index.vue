@@ -160,6 +160,7 @@ import { Clock, Delete, Edit, Filter, MuteNotification, Warning } from "@element
 import { MatchType } from "@@/constants/match-type"
 import { FormDialog } from "@@/components/Dialogs"
 import { useMatcher } from "@@/composables/useMatcher"
+import { toMillis } from "@@/utils/day"
 import { usePermission } from "@/common/composables/usePermission"
 import AuthButton from "@/common/components/Auth/AuthButton.vue"
 import { ALERT_CAPABILITIES } from "@/common/auth/capability"
@@ -344,7 +345,7 @@ const handleCancel = () => {
 
 const normalizeTimestamp = (timestamp: number) => {
   if (!timestamp || timestamp <= 0) return 0
-  return timestamp.toString().length === 10 ? timestamp * 1000 : timestamp
+  return toMillis(timestamp)
 }
 
 const isValidTimeWindow = (timeWindow?: TimeRange): boolean => {

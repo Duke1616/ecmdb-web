@@ -217,6 +217,7 @@ const emit = defineEmits<{
 }>()
 import { ArrowRight, CircleCheck, CopyDocument, Cpu, Plus, Setting, Share } from "@element-plus/icons-vue"
 import { copyToClipboard } from "@@/utils/clipboard"
+import { getReceiverTypeLabel } from "@/pages/alert/utils/receiver"
 import { previewAggregateRouteApi } from "@/api/alert/aggregate"
 import type { AggregateGroupRule, PreviewAggregateRouteResp } from "@/api/alert/aggregate/types"
 
@@ -324,15 +325,6 @@ function formatRepeatInterval(s: number) {
   const d = Math.floor(h / 24)
   if (h % 24 !== 0) return `${h}h`
   return `${d}d`
-}
-
-function getReceiverTypeLabel(type: string) {
-  const labels: Record<string, string> = {
-    user: "用户",
-    team: "团队",
-    oncall: "排班"
-  }
-  return labels[type] || type
 }
 
 function ticketModeLabel(mode?: string) {
