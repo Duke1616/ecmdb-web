@@ -31,7 +31,13 @@
           </el-form-item>
 
           <el-form-item prop="team_id" label="所属团队" class="form-item required">
-            <TeamPicker v-model="formData.team_id" placeholder="请选择所属团队" variant="element" class="form-input" />
+            <TeamPicker
+              v-model="formData.team_id"
+              placeholder="请选择所属团队"
+              variant="element"
+              size="large"
+              class="form-input"
+            />
           </el-form-item>
 
           <el-form-item prop="channel" label="通知渠道" class="form-item required">
@@ -56,6 +62,7 @@
               v-model="formData.template_set_id"
               placeholder="请选择通知模板集"
               variant="element"
+              size="large"
               class="form-input"
             />
           </el-form-item>
@@ -341,7 +348,6 @@ defineExpose({
     width: 100%;
 
     :deep(.picker-input-box) {
-      min-height: 40px;
       padding: 0 12px;
       background: #ffffff;
       border: 1px solid #d1d5db;
@@ -368,7 +374,6 @@ defineExpose({
 
     :deep(.el-input__wrapper),
     :deep(.el-select__wrapper) {
-      min-height: 40px;
       padding: 0 12px;
       background: #ffffff;
       border: 1px solid #d1d5db;

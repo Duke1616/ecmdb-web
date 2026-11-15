@@ -5,6 +5,7 @@
     search-placeholder="搜索用户..."
     :multiple="multiple"
     :variant="variant"
+    :size="size"
     :search-api="searchApi"
     :resolve-api="resolveApi"
     key-field="username"
@@ -51,14 +52,16 @@ interface IUserPickerProps {
   placeholder?: string
   defaultToCurrentUser?: boolean
   multiple?: boolean
-  variant?: "fancy" | "simple"
+  variant?: "fancy" | "simple" | "element"
+  size?: "" | "small" | "default" | "large"
 }
 
 const props = withDefaults(defineProps<IUserPickerProps>(), {
   placeholder: "选择用户",
   defaultToCurrentUser: true,
   multiple: false,
-  variant: "fancy"
+  variant: "fancy",
+  size: ""
 })
 
 // NOTE: 这里的 model 绑定为选中用户的主键（username），通过 defineModel 与父组件的表单状态同步

@@ -505,7 +505,7 @@ onUnmounted(() => {
 }
 
 .generic-picker-container.variant-element .selected-single {
-  gap: 0;
+  gap: 8px;
 }
 
 .generic-picker-container.variant-element .single-text,

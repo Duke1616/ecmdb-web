@@ -49,6 +49,8 @@
                   <UserPicker
                     v-model="localFormData.owner"
                     placeholder="选择流程负责人"
+                    variant="element"
+                    size="large"
                     @update:modelValue="updateFormData"
                   />
                 </el-form-item>
@@ -433,15 +435,6 @@ watch(
 @media (max-width: 768px) {
   .info-content {
     padding: 16px;
-  }
-
-  .form-card {
-    border-radius: 12px;
-  }
-
-  .form-grid {
-    grid-template-columns: 1fr;
-    gap: 16px;
   }
 }
 

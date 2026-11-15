@@ -5,6 +5,7 @@
     search-placeholder="搜索团队..."
     :multiple="multiple"
     :variant="variant"
+    :size="size"
     :search-api="searchApi"
     :resolve-api="resolveApi"
     key-field="id"
@@ -34,6 +35,7 @@ interface ITeamPickerProps {
   placeholder?: string
   multiple?: boolean
   variant?: "fancy" | "simple" | "element"
+  size?: "" | "small" | "default" | "large"
   disabled?: boolean
   pageSize?: number
 }
@@ -42,6 +44,7 @@ withDefaults(defineProps<ITeamPickerProps>(), {
   placeholder: "请选择团队",
   multiple: false,
   variant: "fancy",
+  size: "",
   disabled: false,
   pageSize: 10
 })

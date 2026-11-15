@@ -38,6 +38,7 @@
                 v-model="formData.team_id"
                 placeholder="请选择绑定团队"
                 variant="element"
+                size="large"
                 class="settings-control"
               />
             </el-form-item>
@@ -72,6 +73,7 @@
                 v-model="formData.template_set_id"
                 placeholder="请选择默认通知模板集"
                 variant="element"
+                size="large"
                 class="settings-control"
               />
             </el-form-item>
@@ -450,7 +452,6 @@ defineExpose({
       :deep(.el-input__wrapper),
       :deep(.el-select__wrapper),
       :deep(.picker-input-box) {
-        min-height: 40px;
         padding: 0 12px;
         background: #ffffff;
         border: 1px solid #d1d5db;
