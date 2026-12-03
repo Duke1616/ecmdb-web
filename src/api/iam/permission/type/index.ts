@@ -47,10 +47,14 @@ export interface PermissionGroup {
   children?: PermissionGroup[]
 }
 
+/** 服务分类：平台内置服务 | 外部接入服务 */
+export type ServiceCategory = "platform" | "external"
+
 /** 服务权限条目 */
 export interface ServicePermissionEntry {
   code: string
   name: string
+  category?: ServiceCategory
   entries: PermissionGroup[]
 }
 

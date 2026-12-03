@@ -1,7 +1,6 @@
 import { v4 as uuidv4 } from "uuid"
 import type { Policy, Statement, Condition, AccessScope, CreatePolicyRequest } from "@/api/iam/policy/type"
-import type { PermissionManifest } from "@/api/iam/permission/type"
-import type { AccessScopePreset } from "@/api/iam/permission/type"
+import type { PermissionManifest, AccessScopePreset, ServiceCategory } from "@/api/iam/permission/type"
 import { getConditionValidationMessage } from "../utils/condition"
 import { getAccessScopeValidationMessage, getSelectedAccessScopeActions } from "../utils/accessScope"
 import { clonePolicyJson } from "../utils/clone"
@@ -30,7 +29,24 @@ export interface ManifestGroup {
 export interface ManifestService {
   code: string
   name: string
+  category?: ServiceCategory
   entries: ManifestGroup[]
+}
+
+/** 按服务分类拆分服务清单（未标记 category 的历史数据默认归为平台内置） */
+export const splitManifestServicesByCategory = (services: ManifestService[]) => {
+  const platform: ManifestService[] = []
+  const external: ManifestService[] = []
+
+  services.forEach((service) => {
+    if (service.category === "external") {
+      external.push(service)
+    } else {
+      platform.push(service)
+    }
+  })
+
+  return { platform, external }
 }
 
 /**
@@ -301,6 +317,7 @@ export const enrichManifest = (raw: PermissionManifest): ManifestService[] => {
     (svc): ManifestService => ({
       code: svc.code,
       name: svc.name,
+      category: svc.category,
       entries: (svc.entries || []).map(enrichGroup)
     })
   )

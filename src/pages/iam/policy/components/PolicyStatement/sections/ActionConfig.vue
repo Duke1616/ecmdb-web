@@ -17,6 +17,28 @@
             <el-link type="info" :underline="false" @click="toggleAllServices(false)">清空</el-link>
           </div>
         </div>
+        <!-- 服务分类切换 Tab（隔离平台内置与外部接入权限） -->
+        <div class="category-tabs">
+          <button
+            type="button"
+            class="category-tab"
+            :class="{ 'is-active': activeCategory === 'platform' }"
+            @click="activeCategory = 'platform'"
+          >
+            <span>平台内置</span>
+            <span class="tab-count">{{ categorizedServices.platform.length }}</span>
+          </button>
+          <button
+            type="button"
+            class="category-tab"
+            :class="{ 'is-active': activeCategory === 'external' }"
+            @click="activeCategory = 'external'"
+          >
+            <span>外部接入</span>
+            <span class="tab-count">{{ categorizedServices.external.length }}</span>
+          </button>
+        </div>
+
         <!-- 搜索过滤栏 -->
         <div class="search-bar">
           <el-input
@@ -29,6 +51,9 @@
           />
         </div>
         <div class="pane-list scroll-area">
+          <div v-if="filteredManifest.length === 0" class="nav-empty-tip">
+            {{ activeCategory === "external" ? "暂无外部接入服务权限" : "暂无匹配的平台服务" }}
+          </div>
           <div
             v-for="s in filteredManifest"
             :key="s.code"
@@ -111,9 +136,11 @@ import PermissionMatrix from "../PermissionMatrix.vue"
 import {
   getServiceCodesFromActions,
   serviceHasMatchedAction,
+  splitManifestServicesByCategory,
   type StatementVO,
   type ManifestService
 } from "../../../composables/usePolicyData"
+import type { ServiceCategory } from "@/api/iam/permission/type"
 import scrollIntoView from "scroll-into-view-if-needed"
 
 const props = defineProps<{
@@ -127,6 +154,7 @@ const emit = defineEmits(["update:stmt"])
 
 // 授权操作默认为展开状态，使用 v-model:expanded 与子组件同步
 const isExpanded = ref(true)
+const activeCategory = ref<ServiceCategory>("platform")
 const searchQuery = ref("")
 const actionSearchQuery = ref("")
 const isFullscreen = ref(false)
@@ -156,11 +184,15 @@ onUnmounted(() => {
   document.body.style.overflow = ""
 })
 
-/** 过滤后的展示列表 */
+/** 按分类拆分后的服务集合 */
+const categorizedServices = computed(() => splitManifestServicesByCategory(props.permissionManifest))
+
+/** 当前分类下过滤后的展示列表 */
 const filteredManifest = computed(() => {
+  const currentList = categorizedServices.value[activeCategory.value]
   const query = searchQuery.value.toLowerCase().trim()
-  if (!query) return props.permissionManifest
-  return props.permissionManifest.filter(
+  if (!query) return currentList
+  return currentList.filter(
     (s) => s.name.toLowerCase().includes(query) || s.code.toLowerCase().includes(query)
   )
 })
@@ -270,15 +302,26 @@ const scrollToService = async (code: string) => {
   }
 }
 
-/** 批量切换全场所有服务的 Actions */
+/** 批量切换当前分类下服务的 Actions */
 const toggleAllServices = (checked: boolean) => {
+  const categoryCodes = categorizedServices.value[activeCategory.value].map((s) => s.code)
   if (!checked) {
-    managedServiceCodes.value = []
-    patchStmt({ action: [] })
+    const codeSet = new Set(categoryCodes)
+    managedServiceCodes.value = managedServiceCodes.value.filter((c) => !codeSet.has(c))
+    const nextActions = props.stmt.action.filter((a) => !categoryCodes.some((c) => a.startsWith(`${c}:`)))
+    patchActions(nextActions)
     return
   }
-  const allCodes = props.permissionManifest.map((s) => s.code)
-  patchStmt({ action: allCodes.map((c) => `${c}:*`) })
+
+  managedServiceCodes.value = [...new Set([...managedServiceCodes.value, ...categoryCodes])]
+  const nextActions = [...props.stmt.action]
+  categoryCodes.forEach((code) => {
+    const wildcard = `${code}:*`
+    if (!nextActions.includes(wildcard)) {
+      nextActions.push(wildcard)
+    }
+  })
+  patchActions(nextActions)
 }
 </script>
 
@@ -305,10 +348,60 @@ const toggleAllServices = (checked: boolean) => {
   }
 
   .pane-nav {
-    width: 180px;
+    width: 216px;
     border-right: 1px solid #e2e8f0;
     display: flex;
     flex-direction: column;
+  }
+
+  .category-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 8px 10px 6px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+
+    .category-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 5px 6px;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+
+      &:hover {
+        color: #1e293b;
+        background: #f1f5f9;
+      }
+
+      &.is-active {
+        background: #ffffff;
+        color: var(--el-color-primary);
+        border-color: #cbd5e1;
+        font-weight: 600;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      }
+
+      .tab-count {
+        font-size: 11px;
+        opacity: 0.75;
+      }
+    }
+  }
+
+  .nav-empty-tip {
+    padding: 24px 12px;
+    text-align: center;
+    font-size: 12px;
+    color: #94a3b8;
   }
 
   .pane-content {

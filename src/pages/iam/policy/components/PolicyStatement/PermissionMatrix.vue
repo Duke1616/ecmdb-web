@@ -4,6 +4,9 @@
       <div class="segment-title">
         <el-icon><Monitor /></el-icon>
         <span>{{ svc.name }}</span>
+        <el-tag size="small" :type="svc.category === 'external' ? 'success' : 'primary'" effect="light">
+          {{ svc.category === "external" ? "外部接入" : "平台内置" }}
+        </el-tag>
         <div class="selection-info">
           已选 {{ getSelectedCount(svc) }} / {{ getSvcTotal(svc) }}
           <el-link type="primary" :underline="false" class="bulk-btn" @click="toggleSvc(svc, true)">全选</el-link>

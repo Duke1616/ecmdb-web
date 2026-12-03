@@ -10,6 +10,7 @@ import {
   mapVOToRequest,
   normalizeStatement,
   parseStatementsJson,
+  splitManifestServicesByCategory,
   updateSelectedActions,
   type ManifestService
 } from "./usePolicyData"
@@ -214,5 +215,23 @@ describe("policy expression mapping", () => {
     const vo = mapResponseToVO(policy)
     expect(vo.statement[0].access_scope_configured).toBe(true)
     expect(JSON.stringify(mapVOToRequest(vo))).not.toContain("access_scope_configured")
+  })
+
+  it("preserves service category when enriching manifest and splits platform vs external services", () => {
+    const raw: PermissionManifest = {
+      actions: [],
+      services: [
+        { code: "iam", name: "身份中心", category: "platform", entries: [] },
+        { code: "billing", name: "计费中心", category: "external", entries: [] },
+        { code: "legacy", name: "历史服务", entries: [] }
+      ]
+    }
+
+    const enriched = enrichManifest(raw)
+    expect(enriched.map((item) => item.category)).toEqual(["platform", "external", undefined])
+
+    const grouped = splitManifestServicesByCategory(enriched)
+    expect(grouped.platform.map((item) => item.code)).toEqual(["iam", "legacy"])
+    expect(grouped.external.map((item) => item.code)).toEqual(["billing"])
   })
 })
