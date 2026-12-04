@@ -255,3 +255,35 @@ export interface BindConfirmRequest {
   password: string
   bind_token: string
 }
+
+/** 个人访问令牌状态（与后端 domain.Status 对齐：1 启用，2 禁用） */
+export const PERSONAL_TOKEN_STATUS = {
+  ACTIVE: 1,
+  DISABLED: 2
+} as const
+
+export type PersonalTokenStatus = (typeof PERSONAL_TOKEN_STATUS)[keyof typeof PERSONAL_TOKEN_STATUS]
+
+/** 个人访问令牌视图对象 */
+export interface PersonalTokenVO {
+  id: number
+  tenant_id: number
+  name: string
+  token_prefix: string
+  raw_token?: string
+  expires_at: number
+  status: number
+  ctime: number
+}
+
+/** 创建个人访问令牌请求 */
+export interface CreatePersonalTokenRequest {
+  name: string
+  expires_at: number
+}
+
+/** 更新个人访问令牌状态请求 */
+export interface UpdatePersonalTokenStatusRequest {
+  id: number
+  status: PersonalTokenStatus
+}

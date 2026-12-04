@@ -7,12 +7,15 @@ import { useUserStore } from "@/pinia/stores/user"
 import { useGovernanceActions } from "@/common/composables/useGovernanceActions"
 import { useUserDisplayItems } from "./composables/useUserDisplayItems"
 // Components
+import GovernanceTabs from "@/common/components/Governance/GovernanceTabs.vue"
 import AuthGovernance from "./components/detail/AuthGovernance.vue"
+import PersonalTokenTable from "./components/detail/PersonalTokenTable.vue"
 import StatusStrip from "@/common/components/Governance/StatusStrip.vue"
 import InfoCard from "@/common/components/Governance/InfoCard.vue"
 
 const userStore = useUserStore()
 const { handleCopy } = useGovernanceActions()
+const activeTab = ref("security")
 const editVisible = ref(false)
 const detailLoading = ref(false)
 const userInfo = computed(() => userStore.userInfo ?? undefined)
@@ -68,7 +71,14 @@ onMounted(() => {
         <InfoCard title="我的身份实证资料" :icon="User" :items="infoItems" @copy="copyText" />
 
         <!-- 3. 治理内容区 -->
-        <AuthGovernance :user="userInfo" @refresh="refreshCurrent" />
+        <GovernanceTabs v-model="activeTab">
+          <el-tab-pane label="登录与安全" name="security">
+            <AuthGovernance :user="userInfo" @refresh="refreshCurrent" />
+          </el-tab-pane>
+          <el-tab-pane label="个人访问令牌" name="tokens">
+            <PersonalTokenTable />
+          </el-tab-pane>
+        </GovernanceTabs>
       </div>
 
       <!-- 编辑自治弹窗 -->

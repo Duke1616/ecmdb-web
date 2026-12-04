@@ -246,3 +246,33 @@ export function bindConfirmApi(data: user.BindConfirmRequest) {
     data
   })
 }
+
+/** 查询当前用户在当前租户下的个人访问令牌列表 */
+export function listPersonalTokensApi() {
+  return instance.get<user.PersonalTokenVO[]>({
+    url: `${API_SERVICE.IAM}/user/tokens`
+  })
+}
+
+/** 创建个人访问令牌 */
+export function createPersonalTokenApi(data: user.CreatePersonalTokenRequest) {
+  return instance.post<user.PersonalTokenVO>({
+    url: `${API_SERVICE.IAM}/user/tokens`,
+    data
+  })
+}
+
+/** 更新个人访问令牌状态（启用 / 禁用） */
+export function updatePersonalTokenStatusApi(data: user.UpdatePersonalTokenStatusRequest) {
+  return instance.post<string>({
+    url: `${API_SERVICE.IAM}/user/tokens/status`,
+    data
+  })
+}
+
+/** 删除个人访问令牌 */
+export function deletePersonalTokenApi(id: number) {
+  return instance.delete<string>({
+    url: `${API_SERVICE.IAM}/user/tokens/${id}`
+  })
+}
