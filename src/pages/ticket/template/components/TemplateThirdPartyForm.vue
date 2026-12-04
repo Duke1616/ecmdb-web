@@ -4,6 +4,13 @@
       <el-form-item prop="name" label="模板名称">
         <el-input v-model="formData.name" placeholder="请输入名称" />
       </el-form-item>
+      <el-form-item prop="key" label="模版标识">
+        <el-input
+          v-model="formData.key"
+          :disabled="isKeyLocked"
+          placeholder="请输入唯一标识，如：ecs-apply（创建后不可修改）"
+        />
+      </el-form-item>
       <el-form-item prop="group_id" label="所属分组">
         <el-select v-model="formData.group_id" placeholder="请选择分组" class="full-width">
           <el-option v-for="item in templateGroupsData" :key="item.id" :label="item.name" :value="item.id" />
@@ -26,11 +33,11 @@ import { createTemplateApi, updateTemplateApi } from "@/api/ticket/template"
 import type { template } from "@/api/ticket/template/types/template"
 import { ElMessage } from "element-plus"
 import type { FormInstance, FormRules } from "element-plus"
-import { ref } from "vue"
+import { computed, ref } from "vue"
 import { cloneDeep } from "lodash-es"
 import AppIconPicker from "@/common/components/AppIconPicker/index.vue"
 import WorkflowPicker from "./WorkflowPicker.vue"
-import { createDefaultTemplateFormData } from "../types"
+import { createDefaultTemplateFormData, createTemplateKeyValidator } from "../types"
 import { useTemplateOptions } from "../composables/useTemplateOptions"
 import type { TemplateFormData } from "../types"
 
@@ -44,7 +51,10 @@ const onClosed = () => {
 
 const formData = ref<TemplateFormData>(createDefaultTemplateFormData())
 const formRef = ref<FormInstance | null>(null)
+const initialKey = ref("")
+const isKeyLocked = computed(() => Boolean(formData.value.id && initialKey.value))
 const formRules: FormRules = {
+  key: [{ validator: createTemplateKeyValidator(() => formData.value.id), trigger: "blur" }],
   name: [{ required: true, message: "必须输入名称", trigger: "blur" }],
   icon: [{ required: true, message: "必须输入图标", trigger: "blur" }],
   group_id: [{ required: true, message: "请选择所属分组", trigger: "change" }],
@@ -72,6 +82,7 @@ const handleCreate = () => {
 const { templateGroupsData } = useTemplateOptions()
 
 const setForm = (row: template) => {
+  initialKey.value = row.key ?? ""
   formData.value = {
     ...createDefaultTemplateFormData(),
     ...cloneDeep(row),
@@ -81,6 +92,7 @@ const setForm = (row: template) => {
 }
 
 const resetForm = () => {
+  initialKey.value = ""
   formData.value = createDefaultTemplateFormData()
 }
 

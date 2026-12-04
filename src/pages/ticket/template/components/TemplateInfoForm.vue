@@ -57,6 +57,31 @@
                 </el-form-item>
               </div>
             </div>
+
+            <div class="form-field full-width">
+              <div class="field-label">
+                <span class="label-text">模版标识</span>
+                <span v-if="!localFormData.id" class="required">*</span>
+              </div>
+              <div class="input-container">
+                <el-form-item prop="key" class="no-margin">
+                  <el-input
+                    v-model="localFormData.key"
+                    :disabled="isKeyLocked"
+                    @input="updateFormData"
+                    placeholder="请输入模板唯一标识，如：ecs-apply（供外部系统/SDK 调用，创建后不可修改）"
+                    size="large"
+                  />
+                </el-form-item>
+                <div class="input-hint">
+                  {{
+                    isKeyLocked
+                      ? "模版标识已发布，为避免外部集成失效不允许修改"
+                      : "需以小写字母开头，仅含小写字母、数字、下划线或短横线，长度 2-64 位"
+                  }}
+                </div>
+              </div>
+            </div>
           </div>
         </FormSection>
 
@@ -145,14 +170,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue"
+import { computed, ref, watch } from "vue"
 import { ElMessage } from "element-plus"
 import type { FormInstance, FormRules } from "element-plus"
 import AppIconPicker from "@/common/components/AppIconPicker/index.vue"
 import FormActions from "@/common/components/FormActions/index.vue"
 import FormSection from "@@/components/FormSection/index.vue"
 import WorkflowPicker from "./WorkflowPicker.vue"
-import { createDefaultTemplateFormData } from "../types"
+import { createDefaultTemplateFormData, createTemplateKeyValidator } from "../types"
 import { useTemplateOptions } from "../composables/useTemplateOptions"
 import type { TemplateFormData } from "../types"
 
@@ -168,8 +193,13 @@ const emit = defineEmits<{
 
 const formRef = ref<FormInstance | null>(null)
 const localFormData = ref<TemplateFormData>(createDefaultTemplateFormData())
+// 记录打开编辑时的服务端初始 key，避免用户在首次补填过程中触发锁定
+const initialKey = ref("")
+const lastTemplateId = ref<number | undefined>(undefined)
+const isKeyLocked = computed(() => Boolean(localFormData.value.id && initialKey.value))
 
 const formRules: FormRules = {
+  key: [{ validator: createTemplateKeyValidator(() => localFormData.value.id), trigger: "blur" }],
   name: [
     { required: true, message: "请输入模板名称", trigger: "blur" },
     { min: 2, max: 50, message: "名称长度在 2 到 50 个字符", trigger: "blur" }
@@ -180,6 +210,10 @@ const formRules: FormRules = {
 }
 
 const syncFormData = (data: TemplateFormData) => {
+  if (data.id !== lastTemplateId.value) {
+    lastTemplateId.value = data.id
+    initialKey.value = data.key ?? ""
+  }
   localFormData.value = {
     ...createDefaultTemplateFormData(),
     ...data
@@ -314,6 +348,15 @@ watch(
 @media (max-width: 480px) {
   .info-content {
     padding: 12px;
+  }
+}
+
+// 消除 el-form-item 默认的 margin-bottom，避免在 FormSection 底部多出一截空白
+:deep(.no-margin) {
+  margin-bottom: 0;
+
+  .el-form-item__content {
+    margin-left: 0 !important;
   }
 }
 </style>

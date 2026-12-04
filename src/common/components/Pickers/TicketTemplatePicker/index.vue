@@ -64,6 +64,7 @@ const resolveApi = async (id: number): Promise<ITicketTemplate | null> => {
 const fallbackBuilder = (id: number): ITicketTemplate => {
   return {
     id: id,
+    key: "",
     name: `模板 #${id}`,
     rules: null,
     options: null,

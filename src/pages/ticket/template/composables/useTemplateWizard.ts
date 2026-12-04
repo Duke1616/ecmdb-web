@@ -14,6 +14,8 @@ const cloneTemplatePayload = (row: template): TemplateFormData => {
     ...createDefaultTemplateFormData(),
     ...cloneDeep(rest),
     id: undefined,
+    // 克隆属于新建模板，清空 key 以防与原模板冲突
+    key: "",
     name: `${row.name}_copy`
   }
 }

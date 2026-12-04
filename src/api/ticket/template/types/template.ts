@@ -1,5 +1,7 @@
 export interface createOrUpdateTemplateReq {
   id?: number
+  /** 租户内唯一业务寻址键，创建必填且发布后不可修改 */
+  key?: string
   name: string
   rules?: any
   options?: any
@@ -50,6 +52,7 @@ export interface templateRules {
 
 export interface template {
   id: number
+  key: string
   name: string
   rules: any
   options: any

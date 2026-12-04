@@ -5,8 +5,35 @@ import type { OperateItem } from "@@/components/OperateBtn/types"
 
 export type TemplateFormData = createOrUpdateTemplateReq
 
+/** 模板业务寻址键正则：小写字母开头，仅含小写字母、数字、下划线与短横线，总长度 2-64 位 */
+export const TEMPLATE_KEY_PATTERN = /^[a-z][a-z0-9_-]{1,63}$/
+
+/**
+ * 构建模板 Key 校验器：新建时必填，编辑存量无 Key 模板时允许补填或留空
+ * @param getTemplateId 获取当前表单模板 ID 的函数
+ */
+export const createTemplateKeyValidator = (getTemplateId: () => number | undefined) => {
+  return (_rule: unknown, value: string, callback: (error?: Error) => void) => {
+    const trimmed = (value || "").trim()
+    if (!trimmed) {
+      if (!getTemplateId()) {
+        callback(new Error("请输入模版标识"))
+        return
+      }
+      callback()
+      return
+    }
+    if (!TEMPLATE_KEY_PATTERN.test(trimmed)) {
+      callback(new Error("需以小写字母开头，仅含小写字母、数字、下划线或短横线，长度 2-64 位"))
+      return
+    }
+    callback()
+  }
+}
+
 export const createDefaultTemplateFormData = (): TemplateFormData => ({
   id: undefined,
+  key: "",
   name: "",
   desc: "",
   rules: undefined,
