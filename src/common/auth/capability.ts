@@ -166,6 +166,20 @@ export const IAM_CAPABILITIES = {
     Detail: "iam:idp:detail"
   },
 
+  /** 服务接入与目录管理 */
+  Service: {
+    /** 查看服务列表 */
+    View: "iam:service:list",
+    /** 创建外部接入服务 */
+    Add: "iam:service:create",
+    /** 编辑外部接入服务 */
+    Edit: "iam:service:update",
+    /** 删除外部接入服务 */
+    Delete: "iam:service:delete",
+    /** 签发或轮换服务通信令牌 */
+    IssueToken: "iam:service:token"
+  },
+
   OAuthClient: {
     /** 查看接入应用列表 */
     View: "iam:idp:list",
