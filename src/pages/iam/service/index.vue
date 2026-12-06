@@ -12,7 +12,14 @@
     <div class="service-tabs-wrapper">
       <GovernanceTabs v-model="activeTab">
       <el-tab-pane :label="`外部接入服务 (${externalServices.length})`" name="external">
-        <DataTable :loading="loading" :data="filteredExternalServices" :columns="externalColumns" :show-pagination="false">
+        <DataTable
+          :loading="loading"
+          :data="filteredExternalServices"
+          :columns="externalColumns"
+          :show-pagination="false"
+          :action-column-width="224"
+          action-column-fixed="right"
+        >
           <template #service_info="{ row }">
             <AssetIdentityCell :title="row.name" :sub-title="row.code" centered />
           </template>
