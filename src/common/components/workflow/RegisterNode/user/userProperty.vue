@@ -97,6 +97,7 @@ import ReceiverStrategyEditor from "@/common/components/ReceiverStrategyEditor/i
 import { useTemplateRules } from "@/common/composables/useTemplateRules"
 import { receiverSelectorRegistry } from "@/common/components/ReceiverSelector/strategies"
 import type { Assignee } from "@/common/components/ReceiverSelector/composables/useAssignees"
+import { getIdentitySourceLabel } from "@/common/constants/identity-source"
 
 // ── 常量配置 ────────────────────────────────────────────────────────────
 const RULE_MAP: Record<string, { label: string; tab: string }> = {
@@ -265,7 +266,8 @@ const getRuleLabel = (rule: string) => RULE_MAP[rule]?.label || rule
 const getPreviewText = (a: Assignee) => {
   if (a.rule === "template") {
     const tName = templateRules.value.find((t) => t.id.toString() === a.values[0])?.name || "模板"
-    return `${tName} : ${a.values[1]}`
+    const sourceLabel = getIdentitySourceLabel(a.source)
+    return `${tName} : ${a.values[1]}${sourceLabel ? ` · ${sourceLabel}` : ""}`
   }
   if (["founder", "leaders", "main_leader"].includes(a.rule)) return "系统动态计算"
   return a.values.map((v) => displayNames[v] || v).join(", ")

@@ -3,6 +3,7 @@ import { ref, Ref } from "vue"
 export interface Assignee {
   rule: string
   values: string[]
+  source?: string
 }
 
 export function useAssignees(initialAssignees: Ref<any[]>) {
@@ -60,7 +61,22 @@ export function useAssignees(initialAssignees: Ref<any[]>) {
   }
 
   // 添加规则
-  const addRule = (rule: string, values: string[] = []) => {
+  const addRule = (rule: string, values: string[] = [], source?: string) => {
+    // template 规则允许按不同字段/来源追加多条；其余规则按 rule 唯一覆盖
+    if (rule === "template") {
+      const normalizedSource = source || "username"
+      const idx = tempAssignees.value.findIndex(
+        (a) => a.rule === "template" && a.values[0] === values[0] && a.values[1] === values[1]
+      )
+      const next: Assignee = { rule, values, source: normalizedSource }
+      if (idx > -1) {
+        tempAssignees.value[idx] = next
+      } else {
+        tempAssignees.value.push(next)
+      }
+      return
+    }
+
     const existing = findAssignee(rule)
     if (existing) {
       existing.values = values

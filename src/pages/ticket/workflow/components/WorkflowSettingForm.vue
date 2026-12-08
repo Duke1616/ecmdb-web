@@ -55,6 +55,21 @@
             </div>
           </div>
 
+          <!-- 启用通知后展开卡片标题模板配置 -->
+          <div v-if="localFormData.is_notify" class="form-grid" style="grid-template-columns: 1fr; margin-top: 16px">
+            <div class="form-field">
+              <div class="field-label">
+                <span class="label-text">通知卡片标题模板（可选）</span>
+              </div>
+              <VariableInput
+                v-model="localFormData.flow_policy.title_template"
+                placeholder="默认：{{creator}}发起的{{template}}申请"
+                :variables="titleVariableOptions"
+                @update:model-value="updateFormData"
+              />
+            </div>
+          </div>
+
           <!-- 常驻提示条 -->
           <div class="status-summary-bar" :class="{ 'is-deactivated': !localFormData.is_notify }">
             <el-icon><InfoFilled /></el-icon>
@@ -157,6 +172,72 @@
             </div>
           </div>
         </FormSection>
+
+        <!-- 区块 3: 发起人身份映射 -->
+        <FormSection title="发起人身份映射" description="API Key 代发起场景下，从工单表单字段自动映射真实发起人">
+          <template #icon>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+              />
+            </svg>
+          </template>
+
+          <div class="form-grid">
+            <div class="form-field">
+              <div class="field-label">
+                <span class="label-text">真实发起人字段</span>
+              </div>
+              <div class="setting-row-card select-card" :class="{ 'is-active': !!localFormData.flow_policy?.applicant_field }">
+                <div class="card-lead">
+                  <el-icon class="lead-icon"><Document /></el-icon>
+                  <span class="lead-text">表单字段</span>
+                </div>
+                <el-select
+                  v-model="localFormData.flow_policy.applicant_field"
+                  placeholder="请选择"
+                  filterable
+                  allow-create
+                  default-first-option
+                  clearable
+                  class="embedded-select"
+                  @change="handleApplicantFieldChange"
+                >
+                  <el-option
+                    v-for="item in templateFieldOptions"
+                    :key="item.field"
+                    :label="item.title"
+                    :value="item.field"
+                  />
+                </el-select>
+              </div>
+            </div>
+
+            <div class="form-field" :class="{ 'is-disabled': !localFormData.flow_policy?.applicant_field }">
+              <div class="field-label">
+                <span class="label-text">真实发起人身份来源</span>
+              </div>
+              <div class="setting-row-card select-card">
+                <div class="card-lead">
+                  <el-icon class="lead-icon"><User /></el-icon>
+                  <span class="lead-text">身份类型</span>
+                </div>
+                <el-select
+                  v-model="localFormData.flow_policy.applicant_source"
+                  placeholder="请选择"
+                  :disabled="!localFormData.flow_policy?.applicant_field"
+                  class="embedded-select"
+                  @change="updateFormData"
+                >
+                  <el-option v-for="opt in IDENTITY_SOURCE_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
+                </el-select>
+              </div>
+            </div>
+          </div>
+        </FormSection>
       </div>
     </div>
 
@@ -167,12 +248,15 @@
 
 <script setup lang="ts">
 import { computed, watch } from "vue"
-import { InfoFilled, Connection } from "@element-plus/icons-vue"
+import { InfoFilled, Connection, Document, User } from "@element-plus/icons-vue"
 import { ElMessage } from "element-plus"
 import { useFormHandler } from "@/common/composables/useFormHandler"
+import { useTemplateRules } from "@/common/composables/useTemplateRules"
 import FormActions from "@/common/components/FormActions/index.vue"
 import FormSection from "@@/components/FormSection/index.vue"
+import VariableInput from "@/common/components/workflow/RegisterNode/chat/components/VariableInput.vue"
 import type { RejectMode } from "@/api/ticket/workflow/types/workflow"
+import { IDENTITY_SOURCE_OPTIONS } from "@/common/constants/identity-source"
 import { getDefaultFlowPolicy } from "../types"
 
 const notifyMapping = [
@@ -224,6 +308,41 @@ const { localFormData, updateFormData, setFormData, close, previous, save } = us
   "setting"
 )
 
+const { templateRules, fetchTemplates, getTemplateFieldOptions } = useTemplateRules()
+
+// 汇总当前工作流关联模板的所有表单字段，支持快捷选择与标题变量插入
+const templateFieldOptions = computed(() => {
+  const seen = new Set<string>()
+  const result: { title: string; field: string }[] = []
+  templateRules.value.forEach((tpl) => {
+    getTemplateFieldOptions(tpl.id).forEach((field, title) => {
+      if (!seen.has(field)) {
+        seen.add(field)
+        result.push({ title, field })
+      }
+    })
+  })
+  return result
+})
+
+const titleVariableOptions = computed(() => {
+  const base = [
+    { key: "ticket_id", label: "工单ID" },
+    { key: "template", label: "模板名" },
+    { key: "creator", label: "发起人" }
+  ]
+  if (templateFieldOptions.value.length === 0) {
+    return [...base, { key: "field.xxx", label: "字段" }]
+  }
+  return [
+    ...base,
+    ...templateFieldOptions.value.map((item) => ({
+      key: `field.${item.field}`,
+      label: item.title
+    }))
+  ]
+})
+
 const isEasyFlow = computed(() => {
   return localFormData.value.engine_type === "easy-workflow"
 })
@@ -270,6 +389,14 @@ const handleRejectSwitchChange = (val: string | number | boolean) => {
   updateFormData()
 }
 
+const handleApplicantFieldChange = () => {
+  if (!localFormData.value.flow_policy) return
+  if (localFormData.value.flow_policy.applicant_field && !localFormData.value.flow_policy.applicant_source) {
+    localFormData.value.flow_policy.applicant_source = "username"
+  }
+  updateFormData()
+}
+
 const getNotifyMethodLabel = () => {
   const method = notifyMapping.find((item) => item.value === localFormData.value.notify_method)
   return method ? method.label : "未选择"
@@ -281,6 +408,9 @@ watch(
   (newFormData) => {
     setFormData(newFormData)
     initPolicy()
+    if (newFormData?.id) {
+      void fetchTemplates(Number(newFormData.id))
+    }
   },
   { deep: true, immediate: true }
 )

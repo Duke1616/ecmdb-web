@@ -36,6 +36,13 @@
         </el-select>
       </div>
 
+      <div class="form-group" v-if="templateConfig.field">
+        <label class="form-label">字段关联映射（身份来源）</label>
+        <el-select v-model="templateConfig.source" placeholder="选择身份来源" class="form-select">
+          <el-option v-for="opt in IDENTITY_SOURCE_OPTIONS" :key="opt.value" :label="opt.label" :value="opt.value" />
+        </el-select>
+      </div>
+
       <el-button type="primary" class="submit-button" :disabled="!templateConfig.field" @click="addTemplateRule">
         添加至策略列表
       </el-button>
@@ -46,6 +53,7 @@
 <script setup lang="ts">
 import { reactive } from "vue"
 import { Document } from "@element-plus/icons-vue"
+import { IDENTITY_SOURCE_OPTIONS } from "@/common/constants/identity-source"
 
 interface Props {
   templateRules: any[]
@@ -58,13 +66,13 @@ withDefaults(defineProps<Props>(), {
 })
 
 const emits = defineEmits<{
-  (e: "add", values: [string, string]): void
+  (e: "add", values: [string, string], source: string): void
 }>()
 
-const templateConfig = reactive({ id: "", field: "" })
+const templateConfig = reactive({ id: "", field: "", source: "username" })
 
 const addTemplateRule = () => {
-  emits("add", [templateConfig.id, templateConfig.field])
+  emits("add", [templateConfig.id, templateConfig.field], templateConfig.source)
 }
 </script>
 

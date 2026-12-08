@@ -170,7 +170,7 @@
 
       <transition name="expand">
         <div v-if="propertyForm.is_notify" class="notify-config-box">
-          <el-form-item label="通知时机" prop="notify_method" class="form-item last-form-item">
+          <el-form-item label="通知时机" prop="notify_method" class="form-item">
             <div class="notify-card-stack">
               <div
                 v-for="opt in notify_method_options"
@@ -192,10 +192,30 @@
               </div>
             </div>
           </el-form-item>
+
+          <el-form-item label="通知对象（可选）" class="form-item last-form-item">
+            <ReceiverStrategyEditor
+              :items="notifyAssigneePreviews"
+              :summary="propertyForm.notify_assignees.length ? `已配置 ${propertyForm.notify_assignees.length} 条通知对象` : ''"
+              placeholder="留空默认通知工单真实发起人"
+              :disabled="flowDetail.status == '2'"
+              @edit="notifySelectorVisible = true"
+              @remove="removeNotifyAssignee"
+            />
+          </el-form-item>
         </div>
       </transition>
     </FormSection>
   </el-form>
+
+  <ReceiverSelector
+    v-model:visible="notifySelectorVisible"
+    title="配置状态通知对象"
+    result-panel-title="已选接收人"
+    :initial-assignees="propertyForm.notify_assignees"
+    :workflow-id="props.id || flowDetail?.id"
+    @confirm="handleNotifyAssigneesConfirm"
+  />
 </template>
 
 <script setup lang="ts">
@@ -208,6 +228,10 @@ import { computed, ref, onMounted, reactive, watch } from "vue"
 import { cloneDeep } from "lodash-es"
 import { FormSection } from "../../PropertySetting"
 import CodebookPicker from "@/common/components/CodebookPicker/index.vue"
+import ReceiverSelector from "@/common/components/ReceiverSelector/index.vue"
+import ReceiverStrategyEditor from "@/common/components/ReceiverStrategyEditor/index.vue"
+import type { Assignee } from "@/common/components/ReceiverSelector/composables/useAssignees"
+import { getIdentitySourceLabel } from "@/common/constants/identity-source"
 import ScheduleEditor from "./components/ScheduleEditor.vue"
 import AutomationRouteWorkbench from "./components/AutomationRouteWorkbench.vue"
 import TimeoutEditor from "./components/TimeoutEditor.vue"
@@ -227,6 +251,7 @@ interface AutomationPropertyForm {
   is_notify: boolean
   schedule: ScheduleConfig
   notify_method: number[]
+  notify_assignees: Assignee[]
   compensation_node_id: string
 }
 
@@ -255,6 +280,7 @@ const DEFAULT_FORM_DATA: AutomationPropertyForm = {
   is_notify: false,
   schedule: createImmediateSchedule() as ScheduleConfig,
   notify_method: [],
+  notify_assignees: [],
   compensation_node_id: ""
 }
 
@@ -345,6 +371,7 @@ const setProperties = () => {
     is_notify: propertyForm.is_notify,
     schedule: cloneDeep(propertyForm.schedule),
     notify_method: propertyForm.notify_method,
+    notify_assignees: cloneDeep(propertyForm.notify_assignees),
     compensation_node_id: propertyForm.compensation_node_id
   })
   if (!propertyForm.runner_id) {
@@ -382,6 +409,28 @@ const notify_method_options = [
     desc: "待工单全流程流转完毕归档后，统一合并汇总推送"
   }
 ]
+
+const notifySelectorVisible = ref(false)
+const notifyAssigneePreviews = computed(() =>
+  propertyForm.notify_assignees.map((assignee, index) => ({
+    key: `${assignee.rule}:${index}`,
+    rule: assignee.rule,
+    label: assignee.rule === "template" ? "模板变量" : assignee.rule,
+    text:
+      assignee.rule === "template"
+        ? `${assignee.values[1] || assignee.values[0]}${getIdentitySourceLabel(assignee.source) ? ` · ${getIdentitySourceLabel(assignee.source)}` : ""}`
+        : assignee.values.join(", ") || "系统动态计算"
+  }))
+)
+
+const handleNotifyAssigneesConfirm = (assignees: Assignee[]) => {
+  propertyForm.notify_assignees = assignees
+}
+
+const removeNotifyAssignee = (key: string) => {
+  const index = notifyAssigneePreviews.value.findIndex((item) => item.key === key)
+  if (index >= 0) propertyForm.notify_assignees.splice(index, 1)
+}
 
 const toggleNotifyMethod = (val: number) => {
   if (props.flowDetail?.status === "2") return
@@ -438,6 +487,9 @@ onMounted(async () => {
   propertyForm.notify_method = Array.isArray(props.nodeData?.properties.notify_method)
     ? props.nodeData?.properties.notify_method
     : [props.nodeData?.properties.notify_method].filter(Boolean)
+  propertyForm.notify_assignees = Array.isArray(props.nodeData?.properties.notify_assignees)
+    ? cloneDeep(props.nodeData?.properties.notify_assignees)
+    : []
 
   propertyForm.compensation_node_id = String(props.nodeData?.properties.compensation_node_id || "")
   compensationEnabled.value = !!propertyForm.compensation_node_id

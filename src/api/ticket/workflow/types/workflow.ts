@@ -8,6 +8,9 @@ export interface FlowPolicy {
   allow_transfer: boolean
   allow_reject: boolean
   reject_modes: RejectMode[]
+  title_template?: string
+  applicant_field?: string
+  applicant_source?: string
 }
 
 export interface CreateOrUpdateWorkflowReq {

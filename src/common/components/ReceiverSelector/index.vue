@@ -153,6 +153,7 @@ import UserTab from "./tabs/UserTab.vue"
 import { receiverSelectorRegistry } from "./strategies"
 import { useAssignees } from "./composables/useAssignees"
 import { useTemplateRules } from "@/common/composables/useTemplateRules"
+import { getIdentitySourceLabel } from "@/common/constants/identity-source"
 
 const {
   fetchTemplates,
@@ -276,7 +277,8 @@ const toggleSystemRule = (r: string) => assigneesManager.toggleSystemRule(r)
 const toggleTeam = (id: string) => assigneesManager.toggleValue("team", id)
 const toggleRota = (id: string) => assigneesManager.toggleValue("on_call", id)
 const setDepartmentKeys = (ids: string[]) => assigneesManager.setValues("department", ids)
-const addTemplateRuleFromTab = (values: [string, string]) => assigneesManager.addRule("template", values)
+const addTemplateRuleFromTab = (values: [string, string], source: string) =>
+  assigneesManager.addRule("template", values, source)
 const removeRule = (i: number) => assigneesManager.removeRule(i)
 
 // 模板数据合并处理: 如果父组件没传，就用内部加载的
@@ -330,8 +332,11 @@ const handleConfirm = () => {
 
 const getRuleLabel = (r: string) => props.ruleOptions.find((o) => o.value === r)?.label || r
 const getRuleContentPreview = (a: any) => {
-  if (a.rule === "template")
-    return `${(consolidatedTemplateRules.value as any[]).find((t: any) => t.id.toString() === a.values[0])?.name || "模板"} : ${a.values[1]}`
+  if (a.rule === "template") {
+    const tplName = (consolidatedTemplateRules.value as any[]).find((t: any) => t.id.toString() === a.values[0])?.name || "模板"
+    const sourceLabel = getIdentitySourceLabel(a.source)
+    return `${tplName} : ${a.values[1]}${sourceLabel ? ` · ${sourceLabel}` : ""}`
+  }
 
   if (["founder", "leaders", "main_leader"].includes(a.rule)) {
     return "动态计算逻辑"

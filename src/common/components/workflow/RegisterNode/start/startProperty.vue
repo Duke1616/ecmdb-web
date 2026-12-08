@@ -36,7 +36,6 @@ const props = defineProps({
 })
 
 const emits = defineEmits(["closed"])
-// 移除冗余逻辑
 const propertyForm = reactive({
   is_notify: false
 })

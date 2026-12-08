@@ -62,6 +62,13 @@
               <div class="field-label">
                 <span class="label-text">模版标识</span>
                 <span v-if="!localFormData.id" class="required">*</span>
+                <span class="label-hint">
+                  {{
+                    isKeyLocked
+                      ? "（已发布，不可修改）"
+                      : "（需以小写字母开头，仅含小写字母、数字、下划线或短横线，长度 2-64 位）"
+                  }}
+                </span>
               </div>
               <div class="input-container">
                 <el-form-item prop="key" class="no-margin">
@@ -73,13 +80,6 @@
                     size="large"
                   />
                 </el-form-item>
-                <div class="input-hint">
-                  {{
-                    isKeyLocked
-                      ? "模版标识已发布，为避免外部集成失效不允许修改"
-                      : "需以小写字母开头，仅含小写字母、数字、下划线或短横线，长度 2-64 位"
-                  }}
-                </div>
               </div>
             </div>
           </div>
@@ -277,6 +277,13 @@ watch(
     max-width: 800px;
     margin: 0 auto;
   }
+}
+
+.label-hint {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  color: #94a3b8;
 }
 
 // 表单网格
