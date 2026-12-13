@@ -112,8 +112,9 @@ export function useCodeAssistConversation(options: ConversationOptions) {
       content,
       status: AIMessageStatus.COMPLETED
     })
-    const assistantMessage = createDisplayMessage({ role: AIMessageRole.ASSISTANT })
-    messages.value.push(userMessage, assistantMessage)
+    messages.value.push(userMessage, createDisplayMessage({ role: AIMessageRole.ASSISTANT }))
+    // 必须从 ref 数组取回 Vue 3 响应式 Proxy，直接修改原始对象不会触发视图实时更新
+    const assistantMessage = messages.value[messages.value.length - 1]
     sending.value = true
     streamController = new AbortController()
     let failedEventReceived = false
