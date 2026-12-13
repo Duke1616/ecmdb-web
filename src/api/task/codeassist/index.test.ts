@@ -39,7 +39,7 @@ describe("streamCodeAssistMessage", () => {
   it("使用租户上下文发送 POST SSE，并关闭自动重试", async () => {
     const received: string[] = []
     mocks.fetchEventSource.mockImplementationOnce(async (url, options) => {
-      expect(url).toBe("/api/task/code-assist/message/stream")
+      expect(url).toBe("/api/task/streams/code-assist/message")
       expect(options.method).toBe("POST")
       expect(options.headers["X-Active-Tenant-ID"]).toBe("7")
       expect(options.headers.Authorization).toBe("Bearer test-token")

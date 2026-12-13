@@ -47,7 +47,7 @@ class StreamRequestError extends Error {}
 function buildStreamURL() {
   const baseApi = (import.meta.env.VITE_BASE_API ?? "/api").replace(/\/$/, "")
   const taskPrefix = (API_SERVICE.TASK ?? "").replace(/^\/|\/$/g, "")
-  return `${baseApi}/${taskPrefix}/code-assist/message/stream`
+  return `${baseApi}/${taskPrefix}/streams/code-assist/message`
 }
 
 function buildStreamHeaders() {
