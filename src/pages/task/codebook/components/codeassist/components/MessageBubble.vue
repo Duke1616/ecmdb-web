@@ -7,15 +7,43 @@
 
     <div v-if="showContent" class="message-content">
       <div
+        v-if="message.role === AIMessageRole.ASSISTANT && message.progressSteps?.length"
+        class="progress-block"
+      >
+        <ul v-if="message.status === AIMessageStatus.STREAMING && !message.content" class="progress-steps">
+          <li
+            v-for="(step, idx) in message.progressSteps"
+            :key="`${idx}-${step}`"
+            :class="{ 'is-active': idx === message.progressSteps.length - 1 }"
+          >
+            <span class="step-mark">{{ idx === message.progressSteps.length - 1 ? "●" : "✓" }}</span>
+            <span>{{ step }}</span>
+          </li>
+        </ul>
+        <details v-else class="progress-summary">
+          <summary>已完成 {{ message.progressSteps.length }} 步调研与校验</summary>
+          <ul class="progress-steps is-compact">
+            <li v-for="(step, idx) in message.progressSteps" :key="`${idx}-${step}`">
+              <span class="step-mark">✓</span>
+              <span>{{ step }}</span>
+            </li>
+          </ul>
+        </details>
+      </div>
+
+      <div
         v-if="message.content && message.role === AIMessageRole.ASSISTANT"
         class="markdown-content"
         v-html="renderedContent"
       />
       <span v-else-if="message.content">{{ message.content }}</span>
-      <span v-else-if="message.status === AIMessageStatus.STREAMING" class="thinking-text">
+      <span
+        v-else-if="message.status === AIMessageStatus.STREAMING && !message.progressSteps?.length"
+        class="thinking-text"
+      >
         <i /><i /><i /> {{ message.progressText || "正在分析" }}
       </span>
-      <span v-else>本次回复没有文本说明</span>
+      <span v-else-if="message.status !== AIMessageStatus.STREAMING">本次回复没有文本说明</span>
     </div>
 
     <div
@@ -243,6 +271,80 @@ function formatLatency(value: number) {
   :deep(th) {
     background: #f8fafc;
     font-weight: 700;
+  }
+}
+
+.progress-block {
+  margin-bottom: 6px;
+}
+
+.progress-summary {
+  color: var(--el-text-color-secondary);
+  font-size: 10px;
+
+  summary {
+    cursor: pointer;
+    user-select: none;
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    background: #f1f5f9;
+    border-radius: 6px;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      content: "▾";
+      font-size: 9px;
+      opacity: 0.7;
+    }
+  }
+
+  &[open] summary::after {
+    content: "▴";
+  }
+}
+
+.progress-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--el-text-color-secondary);
+  font-size: 10px;
+  line-height: 1.45;
+
+  &.is-compact {
+    margin-top: 6px;
+    padding-left: 4px;
+  }
+
+  li {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+  }
+
+  .step-mark {
+    flex-shrink: 0;
+    color: #16a34a;
+    font-size: 9px;
+    line-height: 1.6;
+  }
+
+  li.is-active {
+    color: var(--el-text-color-primary);
+
+    .step-mark {
+      color: #4f46e5;
+      animation: thinking 1.2s infinite ease-in-out;
+    }
   }
 }
 
