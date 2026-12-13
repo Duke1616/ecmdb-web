@@ -15,7 +15,10 @@ import type {
   StreamEventData
 } from "@/api/task/codeassist/types"
 
-export type DisplayMessage = AIMessage & { progressText?: string }
+export type DisplayMessage = AIMessage & {
+  progressText?: string
+  progressSteps?: string[]
+}
 
 interface ConversationOptions {
   projectId: () => number
@@ -30,6 +33,7 @@ export function useCodeAssistConversation(options: ConversationOptions) {
   const initializing = ref(false)
   const loadingMessages = ref(false)
   const sending = ref(false)
+  const stepsByMessageID = new Map<number, string[]>()
   let streamController: AbortController | null = null
   let temporaryMessageID = -1
 
@@ -46,6 +50,7 @@ export function useCodeAssistConversation(options: ConversationOptions) {
       latency_millis: 0,
       error_message: "",
       progressText: "",
+      progressSteps: [],
       ctime: Date.now(),
       ...overrides
     }
@@ -85,7 +90,10 @@ export function useCodeAssistConversation(options: ConversationOptions) {
     loadingMessages.value = true
     try {
       const { data } = await getCodeAssistConversationDetailApi({ conversation_id: id })
-      messages.value = data.messages || []
+      messages.value = (data.messages || []).map((item) => ({
+        ...item,
+        progressSteps: stepsByMessageID.get(item.id)
+      }))
       changeSets.value = data.change_sets || []
     } finally {
       loadingMessages.value = false
@@ -155,7 +163,16 @@ export function useCodeAssistConversation(options: ConversationOptions) {
     } else if (name === StreamEventName.MESSAGE_DELTA) {
       assistant.content += data.text || ""
     } else if (name === StreamEventName.MESSAGE_PROGRESS) {
-      assistant.progressText = data.text || "正在生成项目变更"
+      const step = data.text || "正在生成项目变更"
+      assistant.progressText = step
+      const steps = assistant.progressSteps ? [...assistant.progressSteps] : []
+      if (steps[steps.length - 1] !== step) {
+        steps.push(step)
+      }
+      assistant.progressSteps = steps
+      if (assistant.id > 0) {
+        stepsByMessageID.set(assistant.id, steps)
+      }
     } else if (name === StreamEventName.MESSAGE_COMPLETED) {
       assistant.status = AIMessageStatus.COMPLETED
       assistant.input_tokens = data.input_tokens || 0
