@@ -6,11 +6,11 @@ describe("CodeAssist profiles", () => {
     const profile = CODE_ASSIST_PROFILES.find((item) => item.id === DEFAULT_PROFILE_ID)
 
     expect(profile?.label).toBe("智能协作")
-    expect(profile?.description).toContain("自动解释、审阅或生成候选变更")
+    expect(profile?.description).toContain("自动理解意图")
   })
 
-  it("专项 Profile 不携带隐藏 Prompt", () => {
-    expect(CODE_ASSIST_PROFILES).toHaveLength(4)
+  it("仅保留读写协作与只读审阅两种核心模式", () => {
+    expect(CODE_ASSIST_PROFILES).toHaveLength(2)
     expect(CODE_ASSIST_PROFILES.every((profile) => !("prompt" in profile))).toBe(true)
   })
 })
