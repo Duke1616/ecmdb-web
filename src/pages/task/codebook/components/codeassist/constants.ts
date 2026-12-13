@@ -10,22 +10,12 @@ export const CODE_ASSIST_PROFILES: CodeAssistProfile[] = [
   {
     id: DEFAULT_PROFILE_ID,
     label: "智能协作",
-    description: "根据你的表达自动解释、审阅或生成候选变更"
+    description: "自动理解意图，按需检索并生成候选变更"
   },
   {
     id: "review",
-    label: "只审阅",
-    description: "只分析问题和风险，不生成候选变更"
-  },
-  {
-    id: "legacy-migration",
-    label: "旧协议迁移",
-    description: "按当前 etask 参数、依赖和结果协议迁移脚本"
-  },
-  {
-    id: "ansible",
-    label: "Ansible 规范",
-    description: "按 Ansible 项目结构和凭据规则处理请求"
+    label: "只读审阅",
+    description: "仅分析问题和风险，严格禁止生成变更"
   }
 ]
 

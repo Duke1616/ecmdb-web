@@ -20,8 +20,14 @@
           popper-class="code-assist-profile-menu"
           @command="selectProfile"
         >
-          <button class="profile-trigger" type="button" :disabled="sending" title="切换 AI 协作方式">
-            @{{ activeProfile.label }}
+          <button
+            class="profile-trigger"
+            :class="{ 'is-readonly': activeProfile.id === 'review' }"
+            type="button"
+            :disabled="sending"
+            title="切换协作模式"
+          >
+            {{ activeProfile.label }}
           </button>
           <template #dropdown>
             <el-dropdown-menu>
@@ -160,6 +166,16 @@ defineExpose({ focus })
   &:focus-visible {
     background: #eef2ff;
     outline: none;
+  }
+
+  &.is-readonly {
+    color: #b45309;
+    background: #fef3c7;
+
+    &:hover,
+    &:focus-visible {
+      background: #fde68a;
+    }
   }
 
   &:disabled {
