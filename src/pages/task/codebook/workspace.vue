@@ -70,6 +70,7 @@
         :readonly="activeProjectArchived"
         @apply-code="handleEditorCodeChange"
         @change-set-applied="handleChangeSetApplied"
+        @open-file="handleOpenAssistantFile"
         @close="assistantVisible = false"
       />
     </div>
@@ -880,6 +881,24 @@ async function handleVersionChanged() {
   if (idx > -1) {
     openedFiles.value[idx] = latest
   }
+}
+
+async function handleOpenAssistantFile(payload: { nodeId?: number; path?: string }) {
+  const targetPath = payload.path?.trim().replace(/^\/+/, "")
+  const matched = flatWorkspaceNodes.value.find((node) => {
+    if (node.kind !== "FILE") return false
+    if (payload.nodeId && payload.nodeId > 0 && node.source_id === payload.nodeId) {
+      return true
+    }
+    if (!targetPath) return false
+    const runtimePath = node.runtime_path?.replace(/^\/+/, "")
+    return runtimePath === targetPath || node.name === targetPath
+  })
+  if (!matched) {
+    ElMessage.warning("未在当前工作区中找到该文件")
+    return
+  }
+  await selectCodebook(workspaceNodeToCodebook(matched))
 }
 
 async function handleChangeSetApplied(items: AppliedChangeItem[]) {

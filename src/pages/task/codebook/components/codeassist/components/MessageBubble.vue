@@ -10,44 +10,42 @@
         v-if="message.role === AIMessageRole.ASSISTANT && hasTimeline"
         class="progress-block"
       >
-        <!-- 结构化步骤时间线（思考 / Skill / 工具与耗时） -->
+        <!-- 结构化步骤时间线（思考 / Skill / 工具与耗时，支持流式到完成平滑折叠） -->
         <template v-if="message.steps?.length">
-          <ul v-if="message.status === AIMessageStatus.STREAMING && !message.content" class="progress-steps">
-            <li
-              v-for="step in message.steps"
-              :key="step.id"
-              :class="stepRowClass(step)"
-            >
-              <div class="step-row">
-                <span class="step-mark">{{ stepMark(step.status) }}</span>
-                <span class="step-kind" :class="step.kind">{{ stepKindLabel(step.kind) }}</span>
-                <span class="step-title">{{ step.title }}</span>
-                <span v-if="step.duration_ms > 0" class="step-duration">{{ formatLatency(step.duration_ms) }}</span>
-              </div>
-              <pre v-if="step.summary" class="step-summary-preview"><code>{{ formatStepSummary(step.summary) }}</code></pre>
-            </li>
-          </ul>
-          <details v-else class="progress-summary">
-            <summary>
-              已完成 {{ message.steps.length }} 步执行轨迹
+          <div class="progress-summary" :class="{ open: timelineExpanded }">
+            <button type="button" class="progress-toggle" @click="toggleTimeline">
+              <span v-if="message.status === AIMessageStatus.STREAMING && !message.content" class="step-mark is-active">●</span>
+              <span>{{ timelineSummaryLabel }}</span>
               <span v-if="totalStepDuration > 0">· {{ formatLatency(totalStepDuration) }}</span>
-            </summary>
-            <ul class="progress-steps is-compact">
-              <li
-                v-for="step in message.steps"
-                :key="step.id"
-                :class="stepRowClass(step)"
-              >
-                <div class="step-row">
-                  <span class="step-mark">{{ stepMark(step.status) }}</span>
-                  <span class="step-kind" :class="step.kind">{{ stepKindLabel(step.kind) }}</span>
-                  <span class="step-title">{{ step.title }}</span>
-                  <span v-if="step.duration_ms > 0" class="step-duration">{{ formatLatency(step.duration_ms) }}</span>
-                </div>
-                <pre v-if="step.summary" class="step-summary-preview"><code>{{ formatStepSummary(step.summary) }}</code></pre>
-              </li>
-            </ul>
-          </details>
+              <span class="toggle-arrow">{{ timelineExpanded ? "▴" : "▾" }}</span>
+            </button>
+            <div class="timeline-collapse" :class="{ 'is-open': timelineExpanded }">
+              <ul class="progress-steps is-compact">
+                <li
+                  v-for="step in message.steps"
+                  :key="step.id"
+                  :class="stepRowClass(step)"
+                >
+                  <div class="step-row">
+                    <span class="step-mark">{{ stepMark(step.status) }}</span>
+                    <span class="step-kind" :class="step.kind">{{ stepKindLabel(step.kind) }}</span>
+                    <span class="step-title">{{ step.title }}</span>
+                    <button
+                      v-if="extractStepFilePath(step)"
+                      type="button"
+                      class="step-file-link"
+                      title="在编辑器中打开该文件"
+                      @click.stop="$emit('open-file', { path: extractStepFilePath(step) })"
+                    >
+                      打开
+                    </button>
+                    <span v-if="step.duration_ms > 0" class="step-duration">{{ formatLatency(step.duration_ms) }}</span>
+                  </div>
+                  <pre v-if="step.summary" class="step-summary-preview"><code>{{ formatStepSummary(step.summary) }}</code></pre>
+                </li>
+              </ul>
+            </div>
+          </div>
         </template>
 
         <!-- 兼容旧版纯文本进度 -->
@@ -113,7 +111,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue"
+import { computed, ref, watch } from "vue"
 import dayjs from "dayjs"
 import {
   AIMessageRole,
@@ -126,6 +124,47 @@ import type { DisplayMessage } from "../composables/useCodeAssistConversation"
 import { renderMarkdown } from "../utils/renderMarkdown"
 
 const props = defineProps<{ message: DisplayMessage }>()
+
+defineEmits<{
+  (event: "open-file", payload: { nodeId?: number; path?: string }): void
+}>()
+
+const userToggledTimeline = ref(false)
+const timelineExpanded = ref(props.message.status === AIMessageStatus.STREAMING && !props.message.content)
+
+watch(
+  [() => props.message.status, () => Boolean(props.message.content)],
+  ([status, hasContent]) => {
+    if (userToggledTimeline.value) return
+    timelineExpanded.value = status === AIMessageStatus.STREAMING && !hasContent
+  }
+)
+
+function toggleTimeline() {
+  userToggledTimeline.value = true
+  timelineExpanded.value = !timelineExpanded.value
+}
+
+const timelineSummaryLabel = computed(() => {
+  const steps = props.message.steps || []
+  if (props.message.status === AIMessageStatus.STREAMING) {
+    const running = steps.find((s) => s.status === AIMessageStepStatus.RUNNING)
+    if (running) return running.title
+    return `正在处理（已完成 ${steps.length} 步）`
+  }
+  return `已完成 ${steps.length} 步执行轨迹`
+})
+
+function extractStepFilePath(step: AIMessageStep): string {
+  if (step.name !== "read_workspace_files" && step.name !== "search_workspace") {
+    return ""
+  }
+  const summaryFirstLine = step.summary?.split("\n")[0] || ""
+  const match = summaryFirstLine.match(/^([^\s（(]+\.[a-zA-Z0-9_-]+)/)
+  if (match?.[1]) return match[1]
+  const titleMatch = step.title.match(/正在读取：([^\s,，]+)/)
+  return titleMatch?.[1] || ""
+}
 
 const renderedContent = computed(() => renderMarkdown(props.message.content))
 const hasTimeline = computed(() => Boolean(props.message.steps?.length || props.message.progressSteps?.length))
@@ -368,31 +407,63 @@ function formatLatency(value: number) {
 .progress-summary {
   color: var(--el-text-color-secondary);
   font-size: 10px;
+}
 
-  summary {
-    cursor: pointer;
-    user-select: none;
-    list-style: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 6px;
-    background: #f1f5f9;
-    border-radius: 6px;
+.progress-toggle {
+  cursor: pointer;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  background: #f1f5f9;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  font-size: 10px;
+  line-height: 1.4;
+  transition: background-color 0.15s ease;
 
-    &::-webkit-details-marker {
-      display: none;
-    }
-
-    &::after {
-      content: "▾";
-      font-size: 9px;
-      opacity: 0.7;
-    }
+  &:hover {
+    background: #e2e8f0;
   }
 
-  &[open] summary::after {
-    content: "▴";
+  .toggle-arrow {
+    font-size: 9px;
+    opacity: 0.7;
+  }
+}
+
+.timeline-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 0.22s ease, opacity 0.18s ease;
+
+  &.is-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  > .progress-steps {
+    overflow: hidden;
+  }
+}
+
+.step-file-link {
+  flex-shrink: 0;
+  padding: 0 5px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #2563eb;
+  font-size: 9px;
+  line-height: 1.45;
+  cursor: pointer;
+
+  &:hover {
+    border-color: #93c5fd;
+    background: #eff6ff;
   }
 }
 

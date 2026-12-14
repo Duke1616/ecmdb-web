@@ -59,7 +59,7 @@
       />
 
       <template v-for="message in messages" :key="message.id">
-        <MessageBubble :message="message" />
+        <MessageBubble :message="message" @open-file="$emit('open-file', $event)" />
         <ChangeSetCard
           v-for="changeSet in changeSetsForMessage(message.id)"
           :key="changeSet.id"
@@ -69,6 +69,7 @@
           :readonly="Boolean(readonly)"
           @apply="applyChangeSet"
           @load-file="loadChangeIntoEditor"
+          @open-file="$emit('open-file', $event)"
         />
       </template>
     </div>
@@ -116,6 +117,7 @@ const emit = defineEmits<{
   (event: "close"): void
   (event: "apply-code", code: string): void
   (event: "change-set-applied", items: AppliedChangeItem[]): void
+  (event: "open-file", payload: { nodeId?: number; path?: string }): void
 }>()
 
 const capabilities = TASK_CAPABILITIES
