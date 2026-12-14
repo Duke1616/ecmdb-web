@@ -23,6 +23,7 @@
         :item="item"
         :active-file-id="activeFileId"
         @load="$emit('load-file', $event)"
+        @open-file="$emit('open-file', $event)"
       />
     </div>
 
@@ -69,6 +70,7 @@ const props = defineProps<{
 defineEmits<{
   (event: "apply", changeSet: AIChangeSet): void
   (event: "load-file", item: AIChangeItem): void
+  (event: "open-file", payload: { nodeId?: number; path?: string }): void
 }>()
 
 const capabilities = TASK_CAPABILITIES

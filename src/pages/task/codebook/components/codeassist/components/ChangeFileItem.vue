@@ -5,7 +5,13 @@
         <el-icon><component :is="operationIcon" /></el-icon>
       </span>
       <span class="file-copy">
-        <strong :title="displayPath">{{ displayPath }}</strong>
+        <strong
+          :title="`${displayPath}（点击在编辑器中打开）`"
+          class="file-path-link"
+          @click.stop="$emit('open-file', { nodeId: item.node_id, path: item.path })"
+        >
+          {{ displayPath }}
+        </strong>
         <small>
           <span class="operation" :class="item.operation.toLowerCase()">{{ operationLabel }}</span>
           <span v-if="item.language">{{ item.language }}</span>
@@ -81,7 +87,10 @@ const props = defineProps<{
   activeFileId: number
 }>()
 
-defineEmits<{ (event: "load", item: AIChangeItem): void }>()
+defineEmits<{
+  (event: "load", item: AIChangeItem): void
+  (event: "open-file", payload: { nodeId?: number; path?: string }): void
+}>()
 
 const expanded = ref(false)
 const preferFullCode = ref(false)
@@ -182,13 +191,20 @@ const codeLineCount = computed(() => (props.item.code ? props.item.code.split("\
   flex: 1;
   flex-direction: column;
 
-  strong {
+  strong.file-path-link {
     overflow: hidden;
     color: #334155;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 10px;
     text-overflow: ellipsis;
     white-space: nowrap;
+    width: fit-content;
+    max-width: 100%;
+
+    &:hover {
+      color: #2563eb;
+      text-decoration: underline;
+    }
   }
 
   small {
