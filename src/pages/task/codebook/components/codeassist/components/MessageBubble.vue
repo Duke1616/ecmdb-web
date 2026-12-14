@@ -7,28 +7,75 @@
 
     <div v-if="showContent" class="message-content">
       <div
-        v-if="message.role === AIMessageRole.ASSISTANT && message.progressSteps?.length"
+        v-if="message.role === AIMessageRole.ASSISTANT && hasTimeline"
         class="progress-block"
       >
-        <ul v-if="message.status === AIMessageStatus.STREAMING && !message.content" class="progress-steps">
-          <li
-            v-for="(step, idx) in message.progressSteps"
-            :key="`${idx}-${step}`"
-            :class="{ 'is-active': idx === message.progressSteps.length - 1 }"
-          >
-            <span class="step-mark">{{ idx === message.progressSteps.length - 1 ? "●" : "✓" }}</span>
-            <span>{{ step }}</span>
-          </li>
-        </ul>
-        <details v-else class="progress-summary">
-          <summary>已完成 {{ message.progressSteps.length }} 步调研与校验</summary>
-          <ul class="progress-steps is-compact">
-            <li v-for="(step, idx) in message.progressSteps" :key="`${idx}-${step}`">
-              <span class="step-mark">✓</span>
-              <span>{{ step }}</span>
+        <!-- 结构化步骤时间线（思考 / Skill / 工具与耗时） -->
+        <template v-if="message.steps?.length">
+          <ul v-if="message.status === AIMessageStatus.STREAMING && !message.content" class="progress-steps">
+            <li
+              v-for="step in message.steps"
+              :key="step.id"
+              :class="stepRowClass(step)"
+            >
+              <div class="step-row">
+                <span class="step-mark">{{ stepMark(step.status) }}</span>
+                <span class="step-kind" :class="step.kind">{{ stepKindLabel(step.kind) }}</span>
+                <span class="step-title">{{ step.title }}</span>
+                <span v-if="step.duration_ms > 0" class="step-duration">{{ formatLatency(step.duration_ms) }}</span>
+              </div>
+              <pre v-if="step.summary" class="step-summary-preview"><code>{{ formatStepSummary(step.summary) }}</code></pre>
             </li>
           </ul>
-        </details>
+          <details v-else class="progress-summary">
+            <summary>
+              已完成 {{ message.steps.length }} 步执行轨迹
+              <span v-if="totalStepDuration > 0">· {{ formatLatency(totalStepDuration) }}</span>
+            </summary>
+            <ul class="progress-steps is-compact">
+              <li
+                v-for="step in message.steps"
+                :key="step.id"
+                :class="stepRowClass(step)"
+              >
+                <div class="step-row">
+                  <span class="step-mark">{{ stepMark(step.status) }}</span>
+                  <span class="step-kind" :class="step.kind">{{ stepKindLabel(step.kind) }}</span>
+                  <span class="step-title">{{ step.title }}</span>
+                  <span v-if="step.duration_ms > 0" class="step-duration">{{ formatLatency(step.duration_ms) }}</span>
+                </div>
+                <pre v-if="step.summary" class="step-summary-preview"><code>{{ formatStepSummary(step.summary) }}</code></pre>
+              </li>
+            </ul>
+          </details>
+        </template>
+
+        <!-- 兼容旧版纯文本进度 -->
+        <template v-else-if="message.progressSteps?.length">
+          <ul v-if="message.status === AIMessageStatus.STREAMING && !message.content" class="progress-steps">
+            <li
+              v-for="(step, idx) in message.progressSteps"
+              :key="`${idx}-${step}`"
+              :class="{ 'is-active': idx === message.progressSteps.length - 1 }"
+            >
+              <div class="step-row">
+                <span class="step-mark">{{ idx === message.progressSteps.length - 1 ? "●" : "✓" }}</span>
+                <span class="step-title">{{ step }}</span>
+              </div>
+            </li>
+          </ul>
+          <details v-else class="progress-summary">
+            <summary>已完成 {{ message.progressSteps.length }} 步调研与校验</summary>
+            <ul class="progress-steps is-compact">
+              <li v-for="(step, idx) in message.progressSteps" :key="`${idx}-${step}`">
+                <div class="step-row">
+                  <span class="step-mark">✓</span>
+                  <span class="step-title">{{ step }}</span>
+                </div>
+              </li>
+            </ul>
+          </details>
+        </template>
       </div>
 
       <div
@@ -38,7 +85,7 @@
       />
       <span v-else-if="message.content">{{ message.content }}</span>
       <span
-        v-else-if="message.status === AIMessageStatus.STREAMING && !message.progressSteps?.length"
+        v-else-if="message.status === AIMessageStatus.STREAMING && !hasTimeline"
         class="thinking-text"
       >
         <i /><i /><i /> {{ message.progressText || "正在分析" }}
@@ -68,13 +115,53 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import dayjs from "dayjs"
-import { AIMessageRole, AIMessageStatus } from "@/api/task/codeassist/ai.enums"
+import {
+  AIMessageRole,
+  AIMessageStatus,
+  AIMessageStepKind,
+  AIMessageStepStatus
+} from "@/api/task/codeassist/ai.enums"
+import type { AIMessageStep } from "@/api/task/codeassist/types"
 import type { DisplayMessage } from "../composables/useCodeAssistConversation"
 import { renderMarkdown } from "../utils/renderMarkdown"
 
 const props = defineProps<{ message: DisplayMessage }>()
 
 const renderedContent = computed(() => renderMarkdown(props.message.content))
+const hasTimeline = computed(() => Boolean(props.message.steps?.length || props.message.progressSteps?.length))
+const totalStepDuration = computed(() =>
+  (props.message.steps || []).reduce((acc, step) => acc + (step.duration_ms || 0), 0)
+)
+
+const stepKindLabels: Record<AIMessageStepKind, string> = {
+  [AIMessageStepKind.THINKING]: "思考",
+  [AIMessageStepKind.SKILL]: "技能",
+  [AIMessageStepKind.TOOL]: "工具"
+}
+
+function stepKindLabel(kind: AIMessageStepKind) {
+  return stepKindLabels[kind] || "步骤"
+}
+
+function stepMark(status: AIMessageStepStatus) {
+  if (status === AIMessageStepStatus.RUNNING) return "●"
+  if (status === AIMessageStepStatus.FAILED || status === AIMessageStepStatus.DENIED) return "✕"
+  return "✓"
+}
+
+function stepRowClass(step: AIMessageStep) {
+  return {
+    "is-active": step.status === AIMessageStepStatus.RUNNING,
+    "is-failed": step.status === AIMessageStepStatus.FAILED || step.status === AIMessageStepStatus.DENIED
+  }
+}
+
+function formatStepSummary(summary: string) {
+  return summary
+    .split("\n")
+    .map((line, idx) => (idx === 0 ? `⎿ ${line}` : `  ${line}`))
+    .join("\n")
+}
 
 const showContent = computed(
   () =>
@@ -327,15 +414,78 @@ function formatLatency(value: number) {
 
   li {
     display: flex;
-    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .step-row {
+    display: flex;
+    align-items: center;
     gap: 5px;
+    min-width: 0;
   }
 
   .step-mark {
     flex-shrink: 0;
     color: #16a34a;
     font-size: 9px;
-    line-height: 1.6;
+    line-height: 1.5;
+  }
+
+  .step-kind {
+    flex-shrink: 0;
+    padding: 0 4px;
+    border-radius: 3px;
+    font-size: 9px;
+    line-height: 1.45;
+    background: #e2e8f0;
+    color: #475569;
+
+    &.thinking {
+      background: #eef2ff;
+      color: #4f46e5;
+    }
+
+    &.skill {
+      background: #fef3c7;
+      color: #b45309;
+    }
+
+    &.tool {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+  }
+
+  .step-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .step-duration {
+    flex-shrink: 0;
+    color: var(--el-text-color-placeholder);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9px;
+  }
+
+  .step-summary-preview {
+    margin: 0 0 2px 14px;
+    padding: 4px 6px;
+    max-height: 112px;
+    overflow: auto;
+    border-left: 2px solid #cbd5e1;
+    background: #f8fafc;
+    border-radius: 0 4px 4px 0;
+    color: #475569;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 9.5px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    word-break: break-all;
   }
 
   li.is-active {
@@ -344,6 +494,20 @@ function formatLatency(value: number) {
     .step-mark {
       color: #4f46e5;
       animation: thinking 1.2s infinite ease-in-out;
+    }
+  }
+
+  li.is-failed {
+    color: var(--el-color-danger);
+
+    .step-mark {
+      color: var(--el-color-danger);
+    }
+
+    .step-summary-preview {
+      border-left-color: var(--el-color-danger-light-5);
+      background: #fef2f2;
+      color: #b91c1c;
     }
   }
 }

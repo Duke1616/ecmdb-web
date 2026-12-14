@@ -9,6 +9,8 @@
         <small>
           <span class="operation" :class="item.operation.toLowerCase()">{{ operationLabel }}</span>
           <span v-if="item.language">{{ item.language }}</span>
+          <span v-if="item.added_lines" class="diff-stat is-add">+{{ item.added_lines }}</span>
+          <span v-if="item.removed_lines" class="diff-stat is-del">-{{ item.removed_lines }}</span>
           <span v-if="item.applied_version_id">版本 #{{ item.applied_version_id }}</span>
           <span v-if="item.diagnostics?.length">{{ item.diagnostics.length }} 项检查结果</span>
         </small>
@@ -28,14 +30,41 @@
         </div>
       </div>
 
-      <pre v-if="hasCodePreview" class="code-preview"><code>{{ item.code }}</code></pre>
+      <div v-if="showDiffView" class="diff-preview">
+        <div
+          v-for="(line, idx) in diffLines"
+          :key="idx"
+          class="diff-line"
+          :class="diffLineClass(line)"
+        >
+          {{ line }}
+        </div>
+      </div>
+      <pre v-else-if="hasCodePreview" class="code-preview"><code>{{ item.code }}</code></pre>
 
       <div class="file-actions">
-        <span v-if="hasCodePreview">{{ codeLineCount }} 行</span>
+        <span v-if="hasDiff || hasCodePreview">
+          <template v-if="item.added_lines || item.removed_lines">
+            <span class="diff-stat is-add">+{{ item.added_lines || 0 }}</span>
+            <span class="diff-stat is-del">-{{ item.removed_lines || 0 }}</span>
+            ·
+          </template>
+          共 {{ codeLineCount }} 行
+        </span>
         <span v-else>{{ operationLabel }}文件</span>
-        <el-button v-if="canLoad" text type="primary" size="small" @click.stop="$emit('load', item)">
-          载入当前编辑器
-        </el-button>
+        <div class="action-buttons">
+          <el-button
+            v-if="hasDiff && hasCodePreview"
+            text
+            size="small"
+            @click.stop="preferFullCode = !preferFullCode"
+          >
+            {{ preferFullCode ? "查看差异" : "完整代码" }}
+          </el-button>
+          <el-button v-if="canLoad" text type="primary" size="small" @click.stop="$emit('load', item)">
+            载入当前编辑器
+          </el-button>
+        </div>
       </div>
     </div>
   </article>
@@ -55,6 +84,17 @@ const props = defineProps<{
 defineEmits<{ (event: "load", item: AIChangeItem): void }>()
 
 const expanded = ref(false)
+const preferFullCode = ref(false)
+const hasDiff = computed(() => Boolean(props.item.diff?.trim()))
+const showDiffView = computed(() => hasDiff.value && !preferFullCode.value)
+const diffLines = computed(() => (props.item.diff ? props.item.diff.split("\n") : []))
+
+function diffLineClass(line: string) {
+  if (line.startsWith("@@")) return "is-hunk"
+  if (line.startsWith("+")) return "is-add"
+  if (line.startsWith("-")) return "is-del"
+  return ""
+}
 const operationLabels: Record<AIChangeOperation, string> = {
   [AIChangeOperation.CREATE]: "新建",
   [AIChangeOperation.UPDATE]: "修改",
@@ -230,6 +270,51 @@ const codeLineCount = computed(() => (props.item.code ? props.item.code.split("\
   white-space: pre;
 }
 
+.diff-stat {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 700;
+
+  &.is-add {
+    color: #16a34a;
+  }
+
+  &.is-del {
+    color: #dc2626;
+  }
+}
+
+.diff-preview {
+  max-height: 240px;
+  margin: 8px 0 0;
+  overflow: auto;
+  padding: 6px 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.55;
+  background: #0f172a;
+  color: #cbd5e1;
+}
+
+.diff-line {
+  padding: 0 10px;
+  white-space: pre;
+
+  &.is-hunk {
+    color: #93c5fd;
+    background: rgba(59, 130, 246, 0.14);
+  }
+
+  &.is-add {
+    color: #86efac;
+    background: rgba(22, 163, 74, 0.22);
+  }
+
+  &.is-del {
+    color: #fca5a5;
+    background: rgba(220, 38, 38, 0.22);
+  }
+}
+
 .file-actions {
   display: flex;
   min-height: 30px;
@@ -238,5 +323,11 @@ const codeLineCount = computed(() => (props.item.code ? props.item.code.split("\
   padding: 3px 8px 3px 10px;
   color: var(--el-text-color-placeholder);
   font-size: 9px;
+}
+
+.action-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 </style>

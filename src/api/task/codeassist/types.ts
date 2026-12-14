@@ -3,7 +3,9 @@ import type {
   AIChangeSetStatus,
   AIDiagnosticSeverity,
   AIMessageRole,
-  AIMessageStatus
+  AIMessageStatus,
+  AIMessageStepKind,
+  AIMessageStepStatus
 } from "./ai.enums"
 
 export * from "./ai.enums"
@@ -15,6 +17,16 @@ export interface AIConversation {
   utime: number
 }
 
+export interface AIMessageStep {
+  id: string
+  kind: AIMessageStepKind
+  name: string
+  title: string
+  status: AIMessageStepStatus
+  duration_ms: number
+  summary?: string
+}
+
 export interface AIMessage {
   id: number
   role: AIMessageRole
@@ -23,6 +35,7 @@ export interface AIMessage {
   input_tokens: number
   output_tokens: number
   latency_millis: number
+  steps?: AIMessageStep[]
   error_message: string
   ctime: number
 }
@@ -42,6 +55,9 @@ export interface AIChangeItem {
   base_hash: string
   language: string
   code: string
+  added_lines?: number
+  removed_lines?: number
+  diff?: string
   diagnostics: AIDiagnostic[]
   applied_version_id: number
 }
@@ -84,6 +100,7 @@ export interface AIChatReq {
 export interface StreamEventData {
   message_id?: number
   text?: string
+  step?: AIMessageStep
   input_tokens?: number
   output_tokens?: number
   error?: string

@@ -42,10 +42,28 @@ export const AIDiagnosticSeverity = {
 
 export type AIDiagnosticSeverity = EnumValue<typeof AIDiagnosticSeverity>
 
+export const AIMessageStepKind = {
+  THINKING: "thinking",
+  SKILL: "skill",
+  TOOL: "tool"
+} as const
+
+export type AIMessageStepKind = EnumValue<typeof AIMessageStepKind>
+
+export const AIMessageStepStatus = {
+  RUNNING: "running",
+  COMPLETED: "completed",
+  FAILED: "failed",
+  DENIED: "denied"
+} as const
+
+export type AIMessageStepStatus = EnumValue<typeof AIMessageStepStatus>
+
 export const StreamEventName = {
   MESSAGE_STARTED: "message.started",
   MESSAGE_DELTA: "message.delta",
   MESSAGE_PROGRESS: "message.progress",
+  MESSAGE_STEP: "message.step",
   MESSAGE_COMPLETED: "message.completed",
   MESSAGE_FAILED: "message.failed"
 } as const
