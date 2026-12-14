@@ -26,7 +26,11 @@
                   :key="step.id"
                   :class="stepRowClass(step)"
                 >
-                  <div class="step-row">
+                  <div
+                    class="step-row"
+                    :class="{ 'is-expandable': Boolean(step.summary) }"
+                    @click="step.summary && toggleStepDetail(step.id)"
+                  >
                     <span class="step-mark">{{ stepMark(step.status) }}</span>
                     <span class="step-kind" :class="step.kind">{{ stepKindLabel(step.kind) }}</span>
                     <span class="step-title">{{ step.title }}</span>
@@ -40,8 +44,12 @@
                       打开
                     </button>
                     <span v-if="step.duration_ms > 0" class="step-duration">{{ formatLatency(step.duration_ms) }}</span>
+                    <span v-if="step.summary" class="step-chevron">{{ isStepExpanded(step.id) ? "⌄" : "›" }}</span>
                   </div>
-                  <pre v-if="step.summary" class="step-summary-preview"><code>{{ formatStepSummary(step.summary) }}</code></pre>
+                  <pre
+                    v-if="step.summary && isStepExpanded(step.id)"
+                    class="step-summary-preview"
+                  ><code>{{ formatStepSummary(step.summary) }}</code></pre>
                 </li>
               </ul>
             </div>
@@ -125,9 +133,21 @@ defineEmits<{
 }>()
 
 const timelineExpanded = ref(false)
+const expandedStepIDs = ref<Record<string, boolean>>({})
 
 function toggleTimeline() {
   timelineExpanded.value = !timelineExpanded.value
+}
+
+function isStepExpanded(stepID: string) {
+  return Boolean(expandedStepIDs.value[stepID])
+}
+
+function toggleStepDetail(stepID: string) {
+  expandedStepIDs.value = {
+    ...expandedStepIDs.value,
+    [stepID]: !expandedStepIDs.value[stepID]
+  }
 }
 
 const timelineSummaryLabel = computed(() => {
@@ -480,6 +500,24 @@ function formatLatency(value: number) {
     align-items: center;
     gap: 5px;
     min-width: 0;
+    padding: 2px 4px;
+    border-radius: 5px;
+    transition: background-color 0.15s ease;
+
+    &.is-expandable {
+      cursor: pointer;
+
+      &:hover {
+        background: #f8fafc;
+      }
+    }
+  }
+
+  .step-chevron {
+    flex-shrink: 0;
+    color: var(--el-text-color-placeholder);
+    font-size: 11px;
+    line-height: 1;
   }
 
   .step-mark {
