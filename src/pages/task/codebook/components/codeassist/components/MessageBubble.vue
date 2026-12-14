@@ -48,22 +48,17 @@
           </div>
         </template>
 
-        <!-- 兼容旧版纯文本进度 -->
+        <!-- 兼容旧版纯文本进度（同样默认折叠） -->
         <template v-else-if="message.progressSteps?.length">
-          <ul v-if="message.status === AIMessageStatus.STREAMING && !message.content" class="progress-steps">
-            <li
-              v-for="(step, idx) in message.progressSteps"
-              :key="`${idx}-${step}`"
-              :class="{ 'is-active': idx === message.progressSteps.length - 1 }"
-            >
-              <div class="step-row">
-                <span class="step-mark">{{ idx === message.progressSteps.length - 1 ? "●" : "✓" }}</span>
-                <span class="step-title">{{ step }}</span>
-              </div>
-            </li>
-          </ul>
-          <details v-else class="progress-summary">
-            <summary>已完成 {{ message.progressSteps.length }} 步调研与校验</summary>
+          <details class="progress-summary">
+            <summary>
+              <span v-if="message.status === AIMessageStatus.STREAMING" class="step-mark is-active">●</span>
+              {{
+                message.status === AIMessageStatus.STREAMING
+                  ? message.progressText || "正在分析"
+                  : `已完成 ${message.progressSteps.length} 步调研与校验`
+              }}
+            </summary>
             <ul class="progress-steps is-compact">
               <li v-for="(step, idx) in message.progressSteps" :key="`${idx}-${step}`">
                 <div class="step-row">
@@ -111,7 +106,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue"
+import { computed, ref } from "vue"
 import dayjs from "dayjs"
 import {
   AIMessageRole,
@@ -129,19 +124,9 @@ defineEmits<{
   (event: "open-file", payload: { nodeId?: number; path?: string }): void
 }>()
 
-const userToggledTimeline = ref(false)
-const timelineExpanded = ref(props.message.status === AIMessageStatus.STREAMING && !props.message.content)
-
-watch(
-  [() => props.message.status, () => Boolean(props.message.content)],
-  ([status, hasContent]) => {
-    if (userToggledTimeline.value) return
-    timelineExpanded.value = status === AIMessageStatus.STREAMING && !hasContent
-  }
-)
+const timelineExpanded = ref(false)
 
 function toggleTimeline() {
-  userToggledTimeline.value = true
   timelineExpanded.value = !timelineExpanded.value
 }
 
