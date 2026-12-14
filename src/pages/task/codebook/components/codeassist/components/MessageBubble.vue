@@ -88,7 +88,7 @@
       >
         <i /><i /><i /> {{ message.progressText || "正在分析" }}
       </span>
-      <span v-else-if="message.status !== AIMessageStatus.STREAMING">本次回复没有文本说明</span>
+      <span v-else-if="message.status === AIMessageStatus.COMPLETED">本次回复没有文本说明</span>
     </div>
 
     <div
@@ -205,6 +205,7 @@ function formatStepSummary(summary: string) {
 const showContent = computed(
   () =>
     props.message.content ||
+    hasTimeline.value ||
     props.message.status === AIMessageStatus.STREAMING ||
     props.message.status === AIMessageStatus.COMPLETED
 )
