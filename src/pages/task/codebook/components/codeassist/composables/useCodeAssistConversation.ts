@@ -12,12 +12,14 @@ import type {
   AIChatContext,
   AIConversation,
   AIMessage,
+  AIMessageStep,
   StreamEventData
 } from "@/api/task/codeassist/types"
 
 export type DisplayMessage = AIMessage & {
   progressText?: string
   progressSteps?: string[]
+  steps?: AIMessageStep[]
 }
 
 interface ConversationOptions {
@@ -33,7 +35,8 @@ export function useCodeAssistConversation(options: ConversationOptions) {
   const initializing = ref(false)
   const loadingMessages = ref(false)
   const sending = ref(false)
-  const stepsByMessageID = new Map<number, string[]>()
+  const progressStepsByMessageID = new Map<number, string[]>()
+  const traceStepsByMessageID = new Map<number, AIMessageStep[]>()
   let streamController: AbortController | null = null
   let temporaryMessageID = -1
 
@@ -51,6 +54,7 @@ export function useCodeAssistConversation(options: ConversationOptions) {
       error_message: "",
       progressText: "",
       progressSteps: [],
+      steps: [],
       ctime: Date.now(),
       ...overrides
     }
@@ -92,7 +96,8 @@ export function useCodeAssistConversation(options: ConversationOptions) {
       const { data } = await getCodeAssistConversationDetailApi({ conversation_id: id })
       messages.value = (data.messages || []).map((item) => ({
         ...item,
-        progressSteps: stepsByMessageID.get(item.id)
+        steps: item.steps?.length ? item.steps : traceStepsByMessageID.get(item.id),
+        progressSteps: progressStepsByMessageID.get(item.id)
       }))
       changeSets.value = data.change_sets || []
     } finally {
@@ -163,6 +168,22 @@ export function useCodeAssistConversation(options: ConversationOptions) {
       assistant.id = data.message_id
     } else if (name === StreamEventName.MESSAGE_DELTA) {
       assistant.content += data.text || ""
+    } else if (name === StreamEventName.MESSAGE_STEP && data.step) {
+      const incoming = data.step
+      const list = assistant.steps ? [...assistant.steps] : []
+      const existingIdx = list.findIndex((item) => item.id === incoming.id)
+      if (existingIdx >= 0) {
+        list[existingIdx] = incoming
+      } else {
+        list.push(incoming)
+      }
+      assistant.steps = list
+      if (incoming.title) {
+        assistant.progressText = incoming.title
+      }
+      if (assistant.id > 0) {
+        traceStepsByMessageID.set(assistant.id, list)
+      }
     } else if (name === StreamEventName.MESSAGE_PROGRESS) {
       const step = data.text || "正在生成项目变更"
       assistant.progressText = step
@@ -172,7 +193,7 @@ export function useCodeAssistConversation(options: ConversationOptions) {
       }
       assistant.progressSteps = steps
       if (assistant.id > 0) {
-        stepsByMessageID.set(assistant.id, steps)
+        progressStepsByMessageID.set(assistant.id, steps)
       }
     } else if (name === StreamEventName.MESSAGE_COMPLETED) {
       assistant.status = AIMessageStatus.COMPLETED
