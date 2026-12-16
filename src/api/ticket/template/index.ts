@@ -72,17 +72,18 @@ export function listTemplateGroupApi(data: template.PageReq) {
 }
 
 /** 模版分组摘要 */
-export function listTemplateGroupSummaryApi() {
+export function listTemplateGroupSummaryApi(catalogOnly = false) {
   return instance.post<template.templateGroupSummaries>({
-    url: `${API_SERVICE.TICKET}/template/group/summary`
+    url: `${API_SERVICE.TICKET}/template/group/summary`,
+    params: catalogOnly ? { catalog_only: true } : undefined
   })
 }
 
 /** 根据模版 Ids 获取模版列表 */
-export function findByTemplateIdsApi(ids: number[]) {
+export function findByTemplateIdsApi(ids: number[], catalogOnly = false) {
   return instance.post<template.templates>({
     url: `${API_SERVICE.TICKET}/template/by_ids`,
-    data: { ids: ids }
+    data: { ids, ...(catalogOnly ? { catalog_only: true } : {}) }
   })
 }
 

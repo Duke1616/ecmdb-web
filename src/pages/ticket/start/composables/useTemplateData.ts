@@ -50,6 +50,7 @@ export function useTemplateData(options: UseTemplateDataOptions) {
   }
 
   const getTemplateListParams = () => ({
+    catalog_only: true,
     offset: (paginationData.currentPage - 1) * paginationData.pageSize,
     limit: paginationData.pageSize,
     group_id: typeof options.selectedCategory.value === "number" ? options.selectedCategory.value : undefined,
@@ -59,8 +60,8 @@ export function useTemplateData(options: UseTemplateDataOptions) {
   const listTemplateGroups = async () => {
     groupLoading.value = true
     try {
-      const { data } = await listTemplateGroupSummaryApi()
-      templateGroups.value = data.template_groups || []
+      const { data } = await listTemplateGroupSummaryApi(true)
+      templateGroups.value = (data.template_groups || []).filter((group) => group.total > 0)
 
       if (
         typeof options.selectedCategory.value === "number" &&
@@ -134,7 +135,7 @@ export function useTemplateData(options: UseTemplateDataOptions) {
     if (cachedTemplate) return cachedTemplate
 
     try {
-      const { data } = await findByTemplateIdsApi([id])
+      const { data } = await findByTemplateIdsApi([id], true)
       return data.templates?.[0] || null
     } catch {
       return null
@@ -154,7 +155,8 @@ export function useTemplateData(options: UseTemplateDataOptions) {
       : favoriteTemplates.value.find((item) => item.id === id)
 
     if (isAdding) {
-      favoriteTemplates.value.push(targetTemplate || ({ id, name: "未知模板", icon: "Flag" } as template))
+      if (!targetTemplate) return
+      favoriteTemplates.value.push(targetTemplate)
     } else {
       favoriteTemplates.value = favoriteTemplates.value.filter((item) => item.id !== id)
     }

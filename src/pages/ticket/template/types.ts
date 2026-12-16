@@ -34,6 +34,7 @@ export const createTemplateKeyValidator = (getTemplateId: () => number | undefin
 export const createDefaultTemplateFormData = (): TemplateFormData => ({
   id: undefined,
   key: "",
+  manual_submit_mode: "catalog",
   name: "",
   desc: "",
   rules: undefined,
