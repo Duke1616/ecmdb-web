@@ -127,7 +127,7 @@ const {
   searchQuery
 })
 
-const { recentTemplates, recordTemplateUsage } = useTemplateUsage()
+const { recentTemplates, recordTemplateUsage, syncRecentTemplates } = useTemplateUsage()
 
 const dialogVisible = ref(false)
 const currentTemplateId = ref<number | null>(null)
@@ -150,6 +150,7 @@ const { selectedCategoryName, selectedCategorySubtitle, emptyDescription, displa
 
 const handleRefresh = () => {
   refreshData()
+  syncRecentTemplates()
 }
 
 const handleDetail = (targetTemplate: template) => {

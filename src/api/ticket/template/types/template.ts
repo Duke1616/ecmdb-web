@@ -1,4 +1,7 @@
+export type ManualSubmitMode = "catalog" | "disabled"
+
 export interface createOrUpdateTemplateReq {
+  manual_submit_mode?: ManualSubmitMode
   id?: number
   /** 租户内唯一业务寻址键，创建必填且发布后不可修改 */
   key?: string
@@ -27,6 +30,7 @@ export interface PageReq {
 }
 
 export interface ListTemplateReq extends PageReq {
+  catalog_only?: boolean
   /** 模板分组 ID，不传表示全部 */
   group_id?: number
   /** 关键字 */
@@ -51,6 +55,7 @@ export interface templateRules {
 }
 
 export interface template {
+  manual_submit_mode?: ManualSubmitMode
   id: number
   key: string
   name: string

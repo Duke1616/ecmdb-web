@@ -30,7 +30,7 @@ export function useTemplateUsage() {
     }
 
     try {
-      const { data } = await findByTemplateIdsApi(recentIds.value)
+      const { data } = await findByTemplateIdsApi(recentIds.value, true)
       const templateMap = new Map((data.templates || []).map((item) => [item.id, item]))
       recentTemplates.value = recentIds.value
         .map((id) => templateMap.get(id))
@@ -57,6 +57,7 @@ export function useTemplateUsage() {
 
   return {
     recentTemplates,
-    recordTemplateUsage
+    recordTemplateUsage,
+    syncRecentTemplates
   }
 }

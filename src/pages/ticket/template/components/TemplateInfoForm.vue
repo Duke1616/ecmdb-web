@@ -22,64 +22,80 @@
           </template>
 
           <div class="form-grid">
-            <div class="form-field">
-              <div class="field-label">
-                <span class="label-text">模板名称</span>
-                <span class="required">*</span>
+            <div class="form-column">
+              <div class="form-field">
+                <div class="field-label">
+                  <span class="label-text">模板名称</span>
+                  <span class="required">*</span>
+                </div>
+                <div class="input-container">
+                  <el-form-item prop="name" class="no-margin">
+                    <el-input
+                      v-model="localFormData.name"
+                      @input="updateFormData"
+                      placeholder="请输入模板名称，如：用户注册表单"
+                      size="large"
+                    />
+                  </el-form-item>
+                </div>
               </div>
-              <div class="input-container">
-                <el-form-item prop="name" class="no-margin">
-                  <el-input
-                    v-model="localFormData.name"
-                    @input="updateFormData"
-                    placeholder="请输入模板名称，如：用户注册表单"
-                    size="large"
-                  />
-                </el-form-item>
+
+              <div class="form-field">
+                <div class="field-label">
+                  <span class="label-text">模板标识</span>
+                  <span v-if="!localFormData.id" class="required">*</span>
+                </div>
+                <div class="input-container">
+                  <el-form-item prop="key" class="no-margin">
+                    <el-input
+                      v-model="localFormData.key"
+                      :disabled="isKeyLocked"
+                      @input="updateFormData"
+                      placeholder="如 ecs-apply"
+                      size="large"
+                    />
+                  </el-form-item>
+                </div>
               </div>
             </div>
 
-            <div class="form-field">
-              <div class="field-label">
-                <span class="label-text">所属分组</span>
-                <span class="required">*</span>
+            <div class="form-column">
+              <div class="form-field">
+                <div class="field-label">
+                  <span class="label-text">所属分组</span>
+                  <span class="required">*</span>
+                </div>
+                <div class="input-container">
+                  <el-form-item prop="group_id" class="no-margin">
+                    <el-select
+                      v-model="localFormData.group_id"
+                      @change="updateFormData"
+                      placeholder="请选择分组"
+                      size="large"
+                    >
+                      <el-option v-for="item in templateGroupsData" :key="item.id" :label="item.name" :value="item.id" />
+                    </el-select>
+                  </el-form-item>
+                </div>
               </div>
-              <div class="input-container">
-                <el-form-item prop="group_id" class="no-margin">
-                  <el-select
-                    v-model="localFormData.group_id"
-                    @change="updateFormData"
-                    placeholder="请选择分组"
-                    size="large"
-                  >
-                    <el-option v-for="item in templateGroupsData" :key="item.id" :label="item.name" :value="item.id" />
-                  </el-select>
-                </el-form-item>
-              </div>
-            </div>
 
-            <div class="form-field full-width">
-              <div class="field-label">
-                <span class="label-text">模版标识</span>
-                <span v-if="!localFormData.id" class="required">*</span>
-                <span class="label-hint">
-                  {{
-                    isKeyLocked
-                      ? "（已发布，不可修改）"
-                      : "（需以小写字母开头，仅含小写字母、数字、下划线或短横线，长度 2-64 位）"
-                  }}
-                </span>
-              </div>
-              <div class="input-container">
-                <el-form-item prop="key" class="no-margin">
-                  <el-input
-                    v-model="localFormData.key"
-                    :disabled="isKeyLocked"
-                    @input="updateFormData"
-                    placeholder="请输入模板唯一标识，如：ecs-apply（供外部系统/SDK 调用，创建后不可修改）"
-                    size="large"
-                  />
-                </el-form-item>
+              <div class="form-field">
+                <div class="field-label">
+                  <span class="label-text">人工提单模式</span>
+                </div>
+                <div class="input-container">
+                  <el-form-item prop="manual_submit_mode" class="no-margin">
+                    <el-select
+                      v-model="localFormData.manual_submit_mode"
+                      size="large"
+                      aria-label="人工提单模式"
+                      @change="updateFormData"
+                    >
+                      <el-option label="允许人工提单" value="catalog" />
+                      <el-option label="禁止人工提单" value="disabled" />
+                    </el-select>
+                  </el-form-item>
+                </div>
               </div>
             </div>
           </div>
@@ -279,23 +295,23 @@ watch(
   }
 }
 
-.label-hint {
-  margin-left: 6px;
-  font-size: 12px;
-  font-weight: 400;
-  color: #94a3b8;
-}
-
 // 表单网格
 .form-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 
   @media (max-width: 768px) {
     grid-template-columns: 1fr;
     gap: 16px;
   }
+}
+
+.form-column {
+  display: grid;
+  align-content: start;
+  gap: inherit;
+  min-width: 0;
 }
 
 // 表单字段
@@ -308,6 +324,7 @@ watch(
     display: flex;
     align-items: center;
     gap: 6px;
+    min-height: 20px;
     margin-bottom: 10px;
 
     .label-text {
