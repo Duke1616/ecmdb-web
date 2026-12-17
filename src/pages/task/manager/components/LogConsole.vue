@@ -29,15 +29,6 @@
               />
             </el-tooltip>
             <el-button
-              v-if="canViewParameters"
-              :icon="Operation"
-              circle
-              size="default"
-              :disabled="loading"
-              title="查看执行参数"
-              @click="parametersVisible = true"
-            />
-            <el-button
               :icon="Refresh"
               circle
               size="default"
@@ -45,7 +36,7 @@
               title="刷新日志"
               @click="resetAndFetch"
             />
-            <el-tooltip v-if="execution.task_result" content="切换至结构化输出 (FD3)" placement="bottom">
+            <el-tooltip v-if="execution.task_result" content="切换至结构化输出" placement="bottom">
               <el-button
                 :icon="Monitor"
                 :type="activeTab === 'result' ? 'primary' : 'info'"
@@ -61,25 +52,19 @@
       <div class="console-body">
         <div class="console-title-bar">
           <div class="tab-nav">
-            <button
-              type="button"
-              class="tab-item"
-              :class="{ 'is-active': activeTab === 'stdout' }"
-              @click="activeTab = 'stdout'"
-            >
-              <el-icon><Document /></el-icon>
-              <span>控制台输出 (STDOUT)</span>
-            </button>
-            <button
-              type="button"
-              class="tab-item"
-              :class="{ 'is-active': activeTab === 'result' }"
-              @click="activeTab = 'result'"
-            >
-              <el-icon><DataAnalysis /></el-icon>
-              <span>结构化输出 (FD3)</span>
-              <span v-if="parsedResult" class="tab-badge">JSON</span>
-            </button>
+            <template v-for="tab in tabs" :key="tab.id">
+              <span v-if="tab.dividerBefore" class="tab-divider" />
+              <button
+                type="button"
+                class="tab-item"
+                :class="{ 'is-active': activeTab === tab.id }"
+                :aria-pressed="activeTab === tab.id"
+                @click="activeTab = tab.id"
+              >
+                <el-icon><component :is="tab.icon" /></el-icon>
+                {{ tab.label }}
+              </button>
+            </template>
           </div>
           <div class="spacer" />
           <span class="sync-time" v-if="activeTab === 'stdout' && lastRefreshTime">
@@ -92,53 +77,48 @@
           </div>
         </div>
 
-        <div class="terminal-view">
-          <template v-if="activeTab === 'stdout'">
-            <CodeEditor
-              v-if="fullLogs"
-              ref="editorRef"
-              :code="fullLogs"
-              language="text"
-              :read-only="true"
-              :ansi="true"
-              class="terminal-editor"
-            />
-            <el-empty v-else description="该实例暂无日志流" />
-          </template>
-
-          <template v-else-if="activeTab === 'result'">
-            <div v-if="parsedResult" class="result-container">
-              <div v-if="parsedResult.summary" class="result-summary-bar">
-                <el-icon class="summary-icon"><InfoFilled /></el-icon>
-                <span class="summary-text">{{ parsedResult.summary }}</span>
-              </div>
-              <CodeEditor
-                :code="parsedResult.formatted"
-                :language="parsedResult.isJson ? 'json' : 'text'"
-                :read-only="true"
-                class="terminal-editor"
-              />
+        <ExecutionInputPanel
+          v-if="canViewParameters && (activeTab === 'parameters' || activeTab === 'variables')"
+          :key="execution.id"
+          :execution-id="execution.id"
+          :task-id="execution.task_id"
+          :section="activeTab"
+        />
+        <ConsolePanel
+          v-else-if="activeTab === 'stdout'"
+          ref="consoleRef"
+          :code="fullLogs"
+          language="text"
+          :ansi="true"
+          empty-title="该实例暂无日志流"
+          empty-hint="执行开始后，日志会实时输出到这里"
+        />
+        <ConsolePanel
+          v-else-if="activeTab === 'result'"
+          :code="parsedResult?.formatted ?? ''"
+          :language="parsedResult?.isJson ? 'json' : 'text'"
+          empty-title="该实例暂无结构化输出"
+          empty-hint="执行结束后，任务回传的结果会显示在这里"
+        >
+          <template v-if="parsedResult?.summary" #header>
+            <div class="result-summary-bar">
+              <el-icon class="summary-icon"><InfoFilled /></el-icon>
+              <span class="summary-text">{{ parsedResult.summary }}</span>
             </div>
-            <el-empty v-else description="该实例暂无结构化输出 (FD3 未回传数据)" />
           </template>
-        </div>
+        </ConsolePanel>
       </div>
     </template>
     <div v-else class="empty-view">
       <el-icon class="icon"><Pointer /></el-icon>
       <h3>请选择监控实例以查看日志</h3>
     </div>
-
-    <ExecutionParametersDialog
-      v-model="parametersVisible"
-      :execution-id="execution?.id || null"
-      :task-id="execution?.task_id || null"
-    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { computed, ref, watch } from "vue"
+import type { Component } from "vue"
 import {
   Refresh,
   Coordinate,
@@ -147,6 +127,7 @@ import {
   Pointer,
   VideoPause,
   Operation,
+  Key,
   Document,
   DataAnalysis,
   CopyDocument,
@@ -155,34 +136,57 @@ import {
 import { ElMessage, ElMessageBox } from "element-plus"
 import type { TaskExecutionVO } from "@/api/task/manager/type"
 import { terminateExecutionApi } from "@/api/task/manager"
-import CodeEditor from "@/common/components/CodeEditor/index.vue"
+import ConsolePanel from "@/common/components/ConsolePanel/index.vue"
 import EnumTag from "@/common/components/EnumTag/index.vue"
 import type { TagInfo } from "@/common/components/EnumTag/index.vue"
 import { TASK_CAPABILITIES } from "@/common/auth/capability"
 import { usePermission } from "@/common/composables/usePermission"
 import { useLogConsoleStream } from "../composables/useLogConsoleStream"
-import ExecutionParametersDialog from "./ExecutionParametersDialog.vue"
+import ExecutionInputPanel from "./ExecutionInputPanel.vue"
 
-/**
- * 任务执行控制台 (LogConsole)
- * 职责：实时/增量拉取任务执行日志、展示节点状态、双 Tab 呈现 STDOUT 日志与 FD3 结构化产物
- */
 interface Props {
   execution: TaskExecutionVO | null
 }
 
 const props = defineProps<Props>()
 const emit = defineEmits<{ terminated: [] }>()
-const editorRef = ref<InstanceType<typeof CodeEditor>>()
+const consoleRef = ref<InstanceType<typeof ConsolePanel>>()
 const terminating = ref(false)
-const parametersVisible = ref(false)
-const activeTab = ref<"stdout" | "result">("stdout")
+const outputTabs = [
+  { id: "stdout", label: "控制台输出", icon: Document },
+  { id: "result", label: "结构化输出", icon: DataAnalysis }
+] as const
+const inputTabs = [
+  { id: "variables", label: "变量输入", icon: Key },
+  { id: "parameters", label: "参数输入", icon: Operation }
+] as const
+export type ConsoleTab = "stdout" | "result" | "variables" | "parameters"
+interface ConsoleTabItem {
+  id: ConsoleTab
+  label: string
+  icon: Component
+  dividerBefore?: boolean
+}
+const activeTab = defineModel<ConsoleTab>("activeTab", { required: true })
 
 const { hasPermission } = usePermission()
 const canTerminate = computed(() => hasPermission(TASK_CAPABILITIES.Manager.Stop))
 const canViewParameters = computed(
   () =>
     hasPermission(TASK_CAPABILITIES.Manager.ExecutionParameters) && hasPermission(TASK_CAPABILITIES.Manager.Executions)
+)
+
+// 输入组与输出组之间用分隔线隔开，由首个输入 Tab 负责带出。
+const tabs = computed<ConsoleTabItem[]>(() => {
+  if (!canViewParameters.value) return [...outputTabs]
+  return [...outputTabs, { ...inputTabs[0], dividerBefore: true }, ...inputTabs.slice(1)]
+})
+watch(
+  tabs,
+  (visibleTabs) => {
+    if (!visibleTabs.some((tab) => tab.id === activeTab.value)) activeTab.value = "stdout"
+  },
+  { immediate: true }
 )
 
 const STATUS_MAP: Record<string, TagInfo> = {
@@ -200,7 +204,7 @@ const STATUS_MAP: Record<string, TagInfo> = {
 
 const { fullLogs, loading, lastRefreshTime, autoRefresh, isRunning, resetAndFetch } = useLogConsoleStream(
   () => props.execution,
-  () => editorRef.value?.scrollToBottom()
+  () => consoleRef.value?.scrollToBottom()
 )
 
 /**
@@ -307,7 +311,7 @@ const handleTerminate = async () => {
       gap: 8px;
       font-size: 11px;
       color: #64748b;
-      padding: 4px 12px;
+      padding: 6px 10px;
       background: #f3f4f6;
       border-radius: 6px;
       font-weight: 600;
@@ -340,22 +344,31 @@ const handleTerminate = async () => {
   .console-title-bar {
     display: flex;
     align-items: center;
-    padding: 10px 0;
+    flex-wrap: wrap;
+    padding: 12px 0;
     gap: 12px;
 
     .tab-nav {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
       background: #f1f5f9;
       padding: 3px;
       border-radius: 8px;
       gap: 2px;
 
+      .tab-divider {
+        width: 1px;
+        height: 16px;
+        margin: 0 6px;
+        background: #cbd5e1;
+      }
+
       .tab-item {
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 4px 12px;
+        padding: 6px 10px;
         border: none;
         background: transparent;
         color: #64748b;
@@ -373,16 +386,6 @@ const handleTerminate = async () => {
           background: #ffffff;
           color: #2563eb;
           box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-        }
-
-        .tab-badge {
-          font-size: 10px;
-          line-height: 1;
-          padding: 2px 5px;
-          border-radius: 10px;
-          background: #dbeafe;
-          color: #1d4ed8;
-          font-weight: 700;
         }
       }
     }
@@ -403,65 +406,25 @@ const handleTerminate = async () => {
       align-items: center;
     }
   }
-  .terminal-view {
-    flex: 1;
-    min-width: 0;
-    min-height: 0;
-    background: #020617;
-    border-radius: 12px;
-    overflow: hidden;
-    border: 1px solid #1e293b;
-    box-shadow: inset 0 2px 14px rgba(0, 0, 0, 0.4);
+  .result-summary-bar {
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: rgba(16, 185, 129, 0.12);
+    border-bottom: 1px solid rgba(16, 185, 129, 0.2);
+    color: #34d399;
+    font-size: 12px;
+    line-height: 1.5;
 
-    .result-container {
-      flex: 1;
-      min-width: 0;
-      min-height: 0;
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-
-      .result-summary-bar {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 10px 16px;
-        background: rgba(16, 185, 129, 0.12);
-        border-bottom: 1px solid rgba(16, 185, 129, 0.2);
-        color: #34d399;
-        font-size: 12px;
-        line-height: 1.5;
-
-        .summary-icon {
-          font-size: 15px;
-          flex-shrink: 0;
-        }
-
-        .summary-text {
-          font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-          word-break: break-all;
-        }
-      }
+    .summary-icon {
+      font-size: 15px;
+      flex-shrink: 0;
     }
 
-    .terminal-editor {
-      flex: 1;
-      min-width: 0;
-      min-height: 0;
-      height: 100%;
-      :deep(.cm-editor) {
-        height: 100%;
-        font-family: "Fira Code", monospace;
-        font-size: 13px;
-      }
-    }
-    :deep(.el-empty) {
-      margin: auto;
-      .el-empty__description p {
-        color: #64748b;
-      }
+    .summary-text {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      word-break: break-all;
     }
   }
 }

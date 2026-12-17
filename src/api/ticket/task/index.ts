@@ -25,6 +25,13 @@ export function listTaskAttemptsApi(taskId: TaskID) {
   return instance.post<task.ListAttemptsResp>({ url: `${TASK_API}/attempt/list`, data: { task_id: taskId } })
 }
 
+export function getTaskAttemptInputApi(taskId: TaskID, attemptId: number) {
+  return instance.post<task.AttemptInputResp>({
+    url: `${TASK_API}/attempt/input`,
+    data: { task_id: taskId, attempt_id: attemptId }
+  })
+}
+
 export function getTaskAttemptLogsApi(attemptId: number, minId = 0, limit = 1000) {
   return instance.post<task.LogsResp>({
     url: `${TASK_API}/attempt/logs`,

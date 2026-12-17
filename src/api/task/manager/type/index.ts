@@ -226,11 +226,13 @@ export interface ExecutionParameterVO {
   key: string
   value: string
   source: ExecutionParameterSource
+  source_label?: string
   manual_override: boolean
   schedule_override: boolean
 }
 
 export interface ExecutionParametersVO {
+  input?: import("@@/types/executionInput").ExecutionInputSnapshot
   execution_id: number
   parameters: ExecutionParameterVO[]
   manual_override_count: number

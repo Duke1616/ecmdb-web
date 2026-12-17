@@ -98,6 +98,7 @@
 
       <!-- 右侧栏: 日志看板 (通过 key 键绑定实现实例切换时组件自动销毁重构，完全消除子组件内部复杂的 watch 监听) -->
       <LogConsole
+        v-model:active-tab="activeTab"
         :key="currentExecution?.id || 'empty'"
         :execution="currentExecution"
         @terminated="fetchExecutionList(true)"
@@ -111,11 +112,17 @@ import { Refresh, Coordinate, Calendar, Timer, Loading } from "@element-plus/ico
 import { useTaskExecutions } from "../composables/useTaskExecutions"
 import { FormDialog } from "@/common/components/Dialogs"
 import { formatTimestamp } from "@@/utils/day"
-import LogConsole from "./LogConsole.vue"
+import { ref, watch } from "vue"
+import LogConsole, { type ConsoleTab } from "./LogConsole.vue"
 import { isActiveExecutionStatus, isCancelledExecutionStatus } from "../executionStatus"
 
 // NOTE: 该组件为状态型 UI 组件，使用 defineModel 进行可见性（visible）的双向状态同步，由父组件统一调配
 const visible = defineModel<boolean>({ default: false })
+
+const activeTab = ref<ConsoleTab>("stdout")
+watch(visible, (open) => {
+  if (!open) activeTab.value = "stdout"
+})
 
 const props = defineProps<{
   taskId: number | null

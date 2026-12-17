@@ -533,6 +533,8 @@ export const TICKET_CAPABILITIES = {
     View: "ticket:task:view",
     /** 查看任务执行尝试 */
     ViewAttempts: "ticket:task:view_attempts",
+    /** 查看执行输入快照 */
+    ExecutionInput: "ticket:task:execution_input",
     /** 重试任务 */
     Retry: "ticket:task:retry",
     /** 强制终止任务 */
