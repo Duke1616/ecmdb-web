@@ -684,7 +684,8 @@ const formatDuration = (attempt: AutomationAttempt) => {
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
-  padding: 2px 8px 16px 0;
+  // 底部不再留内边距，输入面板才能与日志、输出面板的底边落在同一条线上。
+  padding: 2px 8px 0 0;
 }
 
 .input-switch {
@@ -721,7 +722,9 @@ const formatDuration = (attempt: AutomationAttempt) => {
 }
 
 .input-panel > .input-snapshot {
-  flex: 1;
+  flex: 1 1 auto;
+  // 显式给满高度，避免百分比基准不确定时面板比其它 Tab 矮一截。
+  height: 100%;
   min-height: 0;
 }
 
