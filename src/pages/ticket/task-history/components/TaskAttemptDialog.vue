@@ -121,9 +121,16 @@
                 <header class="raw-input-head">
                   <el-icon><Document /></el-icon>
                   <span>原始工单输入</span>
+                  <span v-if="rawInput.expandedKeys.length" class="embedded-note">
+                    已展开内嵌 JSON 字符串：{{ rawInput.expandedKeys.join("、") }}
+                  </span>
+                  <label class="embedded-toggle">
+                    <span>展开内嵌 JSON</span>
+                    <el-switch v-model="expandEmbedded" size="small" />
+                  </label>
                 </header>
               </template>
-              <pre class="raw-input-body">{{ prettyJSON(currentAttempt.input) }}</pre>
+              <pre class="raw-input-body">{{ rawInput.text }}</pre>
             </ConsolePanel>
           </div>
           <ConsolePanel
@@ -170,6 +177,7 @@ import type { ExecutionInputSnapshot } from "@@/types/executionInput"
 import { TICKET_CAPABILITIES } from "@/common/auth/capability"
 import { usePermission } from "@/common/composables/usePermission"
 import { useTaskAttemptConsole } from "../composables/useTaskAttemptConsole"
+import { formatEmbeddedJson } from "../utils/embeddedJson"
 
 type ViewType = "logs" | "output" | "variables" | "parameters"
 
@@ -182,6 +190,7 @@ const inputSnapshot = ref<ExecutionInputSnapshot>()
 const inputLoading = ref(false)
 const inputError = ref("")
 const inputMode = ref<"effective" | "raw">("effective")
+const expandEmbedded = ref(true)
 const { hasPermission } = usePermission()
 const canInspectInput = computed(() => hasPermission(TICKET_CAPABILITIES.Task.ExecutionInput))
 const emptyTitle = computed(
@@ -211,6 +220,8 @@ const {
   refresh,
   reset
 } = useTaskAttemptConsole(() => props.taskId)
+
+const rawInput = computed(() => formatEmbeddedJson(currentAttempt.value?.input, expandEmbedded.value))
 
 const inputLoadedKey = ref("")
 
@@ -280,8 +291,6 @@ const selectAttempt = async (attempt: AutomationAttempt) => {
   activeView.value = "logs"
   await select(attempt)
 }
-
-const prettyJSON = (value: unknown) => JSON.stringify(value ?? {}, null, 2)
 
 const runnerLabel = (attempt: AutomationAttempt) =>
   attempt.runner_id > 0 ? `Runner #${attempt.runner_id}` : "历史执行"
@@ -735,6 +744,27 @@ const formatDuration = (attempt: AutomationAttempt) => {
     color: #818cf8;
     font-size: 16px;
   }
+}
+
+.embedded-note {
+  min-width: 0;
+  overflow: hidden;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.embedded-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .raw-input-body {
