@@ -684,15 +684,14 @@ const formatDuration = (attempt: AutomationAttempt) => {
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
-  // 底部不再留内边距，输入面板才能与日志、输出面板的底边落在同一条线上。
-  padding: 2px 8px 0 0;
 }
 
 .input-switch {
   display: inline-flex;
   flex-shrink: 0;
   gap: 2px;
-  padding: 3px;
+  // 外层内边距加上按钮内边距必须等于主 Tab 的 7px，否则导航行会随视图切换变高，下方面板整体上下抖动。
+  padding: 2px;
   border-radius: 9px;
   background: #f1f5f9;
 
