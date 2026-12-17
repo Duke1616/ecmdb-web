@@ -164,7 +164,9 @@ defineExpose({ initData })
     display: flex;
     flex-direction: column;
     .sidebar-header {
-      padding: 12px 18px;
+      // 与右侧日志面板头同高，两条分隔线才能在交界处对齐。
+      height: 52px;
+      padding: 0 18px;
       display: flex;
       justify-content: space-between;
       align-items: center;

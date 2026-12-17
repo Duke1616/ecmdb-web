@@ -59,13 +59,14 @@
             <span class="status-pill" :class="`is-${currentAttempt.status.toLowerCase()}`">
               <i />{{ attemptStatusText(currentAttempt.status) }}
             </span>
-            <span class="identity"
+            <i class="summary-divider" />
+            <span class="meta-chip"
               ><el-icon><Cpu /></el-icon>{{ runnerLabel(currentAttempt) }}</span
             >
-            <span class="route-origin">
-              {{ routeOrigin(currentAttempt) }}
-            </span>
-            <span class="identity"
+            <span class="meta-chip"
+              ><el-icon><Guide /></el-icon>{{ routeOrigin(currentAttempt) }}</span
+            >
+            <span class="meta-chip"
               ><el-icon><Monitor /></el-icon>Execution #{{ currentAttempt.execution_id || "-" }}</span
             >
           </div>
@@ -85,17 +86,11 @@
               <el-icon><component :is="item.icon" /></el-icon>{{ item.label }}
             </button>
           </template>
-          <span class="view-meta">
-            <template v-if="activeView === 'logs' && lastSyncTime">
+          <div class="view-meta">
+            <span v-if="activeView === 'logs' && lastSyncTime" class="sync-time">
               <el-icon><Clock /></el-icon>同步于 {{ lastSyncTime }}
-            </template>
-            <template v-else>{{ currentAttempt.request_id }}</template>
-          </span>
-        </nav>
-
-        <section class="console-section">
-          <div v-if="isInputView" v-loading="inputLoading" :key="currentAttempt.request_id" class="input-view">
-            <div class="input-switch">
+            </span>
+            <div v-else-if="isInputView" class="input-switch">
               <button
                 type="button"
                 :class="{ 'is-active': inputMode === 'effective' }"
@@ -107,6 +102,11 @@
                 原始工单输入
               </button>
             </div>
+          </div>
+        </nav>
+
+        <section class="console-section">
+          <div v-if="isInputView" v-loading="inputLoading" :key="currentAttempt.request_id" class="input-view">
             <div v-if="inputMode === 'effective'" class="input-panel">
               <ExecutionInput
                 v-if="inputSnapshot"
@@ -149,7 +149,18 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
-import { Clock, Cpu, DataAnalysis, Document, Key, Monitor, Operation, Pointer, Refresh } from "@element-plus/icons-vue"
+import {
+  Clock,
+  Cpu,
+  DataAnalysis,
+  Document,
+  Guide,
+  Key,
+  Monitor,
+  Operation,
+  Pointer,
+  Refresh
+} from "@element-plus/icons-vue"
 import { FormDialog } from "@/common/components/Dialogs"
 import ConsolePanel from "@/common/components/ConsolePanel/index.vue"
 import ExecutionInput from "@/common/components/ExecutionInput/index.vue"
@@ -504,7 +515,8 @@ const formatDuration = (attempt: AutomationAttempt) => {
 
 .main-header {
   display: flex;
-  min-height: 58px;
+  // 与左侧尝试列表头同高，两条分隔线才能在交界处对齐。
+  height: 52px;
   align-items: center;
   justify-content: space-between;
   padding: 0 22px;
@@ -541,7 +553,8 @@ const formatDuration = (attempt: AutomationAttempt) => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 9px;
+  height: 24px;
+  padding: 0 10px;
   border-radius: 999px;
   background: #f1f5f9;
   color: #64748b;
@@ -573,20 +586,25 @@ const formatDuration = (attempt: AutomationAttempt) => {
   }
 }
 
-.identity {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
-  border-radius: 6px;
-  background: #f8fafc;
-  color: #64748b;
-  font-size: 11px;
+.summary-divider {
+  width: 1px;
+  height: 16px;
+  background: #e2e8f0;
 }
 
-.route-origin {
+// 与任务管理端日志面板的节点徽标保持同一族视觉，三个来源信息统一成等高的徽标。
+.meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: #f3f4f6;
   color: #64748b;
   font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -603,7 +621,8 @@ const formatDuration = (attempt: AutomationAttempt) => {
     background: #cbd5e1;
   }
 
-  button {
+  // 只作用于主 Tab，右侧次级切换的按钮不能继承这里的样式。
+  > button {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -629,8 +648,13 @@ const formatDuration = (attempt: AutomationAttempt) => {
   .view-meta {
     display: flex;
     align-items: center;
-    gap: 5px;
     margin-left: auto;
+  }
+
+  .sync-time {
+    display: flex;
+    align-items: center;
+    gap: 5px;
     color: #a8b1c0;
     font-family: ui-monospace, monospace;
     font-size: 12px;
@@ -649,7 +673,6 @@ const formatDuration = (attempt: AutomationAttempt) => {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 12px;
   min-height: 0;
   overflow: hidden;
   padding: 2px 8px 16px 0;
@@ -658,7 +681,6 @@ const formatDuration = (attempt: AutomationAttempt) => {
 .input-switch {
   display: inline-flex;
   flex-shrink: 0;
-  align-self: flex-start;
   gap: 2px;
   padding: 3px;
   border-radius: 9px;

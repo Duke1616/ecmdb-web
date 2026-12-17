@@ -296,7 +296,9 @@ const handleTerminate = async () => {
   overflow: hidden;
 }
 .main-header {
-  padding: 10px 24px;
+  // 与左侧列表头同高，两条分隔线才能在交界处对齐。
+  height: 52px;
+  padding: 0 24px;
   border-bottom: 1px solid #f1f5f9;
   display: flex;
   align-items: center;
