@@ -79,36 +79,62 @@
         </header>
 
         <nav class="view-tabs">
-          <button
-            v-for="item in views"
-            :key="item.value"
-            type="button"
-            :class="{ 'is-active': activeView === item.value }"
-            @click="activeView = item.value"
-          >
-            <el-icon><component :is="item.icon" /></el-icon>{{ item.label }}
-          </button>
+          <template v-for="item in views" :key="item.value">
+            <span v-if="item.dividerBefore" class="tab-divider" />
+            <button type="button" :class="{ 'is-active': activeView === item.value }" @click="activeView = item.value">
+              <el-icon><component :is="item.icon" /></el-icon>{{ item.label }}
+            </button>
+          </template>
+          <span class="view-meta">
+            <template v-if="activeView === 'logs' && lastSyncTime">
+              <el-icon><Clock /></el-icon>同步于 {{ lastSyncTime }}
+            </template>
+            <template v-else>{{ currentAttempt.request_id }}</template>
+          </span>
         </nav>
 
         <section class="console-section">
-          <div class="console-caption">
-            <span>{{ currentViewTitle }}</span>
-            <span v-if="activeView === 'logs' && lastSyncTime" class="sync-time">
-              <el-icon><Clock /></el-icon>同步于 {{ lastSyncTime }}
-            </span>
-            <span v-else class="request-id">{{ currentAttempt.request_id }}</span>
+          <div v-if="isInputView" v-loading="inputLoading" :key="currentAttempt.request_id" class="input-view">
+            <div class="input-switch">
+              <button
+                type="button"
+                :class="{ 'is-active': inputMode === 'effective' }"
+                @click="inputMode = 'effective'"
+              >
+                执行输入
+              </button>
+              <button type="button" :class="{ 'is-active': inputMode === 'raw' }" @click="inputMode = 'raw'">
+                原始工单输入
+              </button>
+            </div>
+            <div v-if="inputMode === 'effective'" class="input-panel">
+              <ExecutionInput
+                v-if="inputSnapshot"
+                :key="inputSection"
+                :snapshot="inputSnapshot"
+                :section="inputSection"
+              />
+              <ConsolePanel v-else :empty-title="emptyTitle" empty-hint="可切换查看原始工单输入" />
+            </div>
+            <ConsolePanel v-else>
+              <template #header>
+                <header class="raw-input-head">
+                  <el-icon><Document /></el-icon>
+                  <span>原始工单输入</span>
+                </header>
+              </template>
+              <pre class="raw-input-body">{{ prettyJSON(currentAttempt.input) }}</pre>
+            </ConsolePanel>
           </div>
-          <div v-loading="activeView === 'logs' && logLoading" class="terminal-view">
-            <CodeEditor
-              v-if="displayContent"
-              :key="`${currentAttempt.id}-${activeView}`"
-              :code="displayContent"
-              :language="activeView === 'logs' ? 'text' : 'json'"
-              :read-only="true"
-              class="terminal-editor"
-            />
-            <el-empty v-else :description="emptyDescription" />
-          </div>
+          <ConsolePanel
+            v-else
+            v-loading="activeView === 'logs' && logLoading"
+            :key="`${currentAttempt.id}-${activeView}`"
+            :code="displayContent"
+            :language="activeView === 'logs' ? 'text' : 'json'"
+            :empty-title="emptyDescription"
+            :empty-hint="emptyHint"
+          />
         </section>
       </main>
 
@@ -122,20 +148,38 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from "vue"
-import { Clock, Cpu, DataAnalysis, Document, Monitor, Pointer, Refresh } from "@element-plus/icons-vue"
+import { computed, ref, watch } from "vue"
+import { Clock, Cpu, DataAnalysis, Document, Key, Monitor, Operation, Pointer, Refresh } from "@element-plus/icons-vue"
 import { FormDialog } from "@/common/components/Dialogs"
-import CodeEditor from "@/common/components/CodeEditor/index.vue"
+import ConsolePanel from "@/common/components/ConsolePanel/index.vue"
+import ExecutionInput from "@/common/components/ExecutionInput/index.vue"
+import { getTaskAttemptInputApi } from "@/api/ticket/task"
 import { AutomationAttemptStatus, type AutomationAttempt } from "@/api/ticket/task/types/task"
+import type { ExecutionInputSnapshot } from "@@/types/executionInput"
+import { TICKET_CAPABILITIES } from "@/common/auth/capability"
+import { usePermission } from "@/common/composables/usePermission"
 import { useTaskAttemptConsole } from "../composables/useTaskAttemptConsole"
 
-type ViewType = "logs" | "input" | "output"
+type ViewType = "logs" | "output" | "variables" | "parameters"
 
 import type { TaskID } from "@/api/ticket/manager/types/manager"
 
 const props = defineProps<{ modelValue: boolean; taskId: TaskID }>()
 const emit = defineEmits<{ (event: "update:modelValue", value: boolean): void }>()
 const activeView = ref<ViewType>("logs")
+const inputSnapshot = ref<ExecutionInputSnapshot>()
+const inputLoading = ref(false)
+const inputError = ref("")
+const inputMode = ref<"effective" | "raw">("effective")
+const { hasPermission } = usePermission()
+const canInspectInput = computed(() => hasPermission(TICKET_CAPABILITIES.Task.ExecutionInput))
+const emptyTitle = computed(
+  () => inputError.value || (canInspectInput.value ? "暂无实际执行快照" : "当前权限不可查看执行输入")
+)
+const isInputView = computed(() => activeView.value === "variables" || activeView.value === "parameters")
+const inputSection = computed<"variables" | "parameters">(() =>
+  activeView.value === "parameters" ? "parameters" : "variables"
+)
 
 const visible = computed({
   get: () => props.modelValue,
@@ -157,10 +201,63 @@ const {
   reset
 } = useTaskAttemptConsole(() => props.taskId)
 
+const inputLoadedKey = ref("")
+
+watch(
+  [
+    visible,
+    activeView,
+    () => props.taskId,
+    () => currentAttempt.value?.id,
+    () => currentAttempt.value?.execution_id,
+    canInspectInput
+  ],
+  async ([open, , taskId, attemptId, executionId, allowed], _previous, onCleanup) => {
+    const key = attemptId && executionId ? `${attemptId}:${executionId}` : ""
+    // 换版本或重新打开时清空，避免展示上一个版本的快照。
+    if (!open || inputLoadedKey.value !== key) {
+      inputSnapshot.value = undefined
+      inputError.value = ""
+      inputLoading.value = false
+      inputLoadedKey.value = ""
+      inputMode.value = "effective"
+    }
+    if (!open || !isInputView.value) return
+    // 没有执行实例或没有查看权限时，只有原始工单输入可看。
+    if (!attemptId || !executionId || !allowed) {
+      inputMode.value = "raw"
+      return
+    }
+    // 变量与参数共用一份快照，来回切换不重复请求。
+    if (inputLoadedKey.value === key) return
+
+    let active = true
+    onCleanup(() => {
+      active = false
+    })
+    inputLoading.value = true
+    try {
+      const { data } = await getTaskAttemptInputApi(taskId, attemptId)
+      if (!active) return
+      inputSnapshot.value = data.input
+      inputLoadedKey.value = key
+      if (!data.input) inputMode.value = "raw"
+    } catch {
+      if (!active) return
+      inputError.value = "执行输入加载失败"
+      inputLoadedKey.value = key
+      inputMode.value = "raw"
+    } finally {
+      if (active) inputLoading.value = false
+    }
+  }
+)
+
 const views = [
   { value: "logs" as const, label: "运行日志", icon: Monitor },
-  { value: "input" as const, label: "执行输入", icon: Document },
-  { value: "output" as const, label: "执行输出", icon: DataAnalysis }
+  { value: "output" as const, label: "执行输出", icon: DataAnalysis },
+  { value: "variables" as const, label: "变量输入", icon: Key, dividerBefore: true },
+  { value: "parameters" as const, label: "参数输入", icon: Operation }
 ]
 
 const initData = async () => {
@@ -194,15 +291,18 @@ const prettyOutput = (attempt: AutomationAttempt) => {
 const displayContent = computed(() => {
   if (!currentAttempt.value) return ""
   if (activeView.value === "logs") return logs.value
-  if (activeView.value === "input") return prettyJSON(currentAttempt.value.input)
   return prettyOutput(currentAttempt.value)
 })
 
-const currentViewTitle = computed(() => views.find((item) => item.value === activeView.value)?.label || "运行日志")
 const emptyDescription = computed(() => {
   if (activeView.value === "logs" && !currentAttempt.value?.execution_id) return "尚未创建 etask Execution"
   if (activeView.value === "output" && isRunning.value) return "执行尚未结束"
   return "暂无内容"
+})
+const emptyHint = computed(() => {
+  if (activeView.value === "logs" && !currentAttempt.value?.execution_id) return "工单提交后才会创建执行实例"
+  if (activeView.value === "output" && isRunning.value) return "执行结束后，任务回传的结果会显示在这里"
+  return ""
 })
 
 const attemptStatusText = (status: AutomationAttemptStatus) =>
@@ -492,8 +592,16 @@ const formatDuration = (attempt: AutomationAttempt) => {
 
 .view-tabs {
   display: flex;
+  align-items: center;
   gap: 4px;
-  padding: 10px 22px 0;
+  padding: 10px 22px 12px;
+
+  .tab-divider {
+    width: 1px;
+    height: 16px;
+    margin: 0 6px;
+    background: #cbd5e1;
+  }
 
   button {
     display: inline-flex;
@@ -517,6 +625,16 @@ const formatDuration = (attempt: AutomationAttempt) => {
       color: #4f46e5;
     }
   }
+
+  .view-meta {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: auto;
+    color: #a8b1c0;
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+  }
 }
 
 .console-section {
@@ -527,52 +645,96 @@ const formatDuration = (attempt: AutomationAttempt) => {
   padding: 0 22px 22px;
 }
 
-.console-caption {
+.input-view {
   display: flex;
-  height: 42px;
-  align-items: center;
-  color: #94a3b8;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 1px;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow: hidden;
+  padding: 2px 8px 16px 0;
+}
 
-  .sync-time,
-  .request-id {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    margin-left: auto;
-    color: #a8b1c0;
-    font-family: ui-monospace, monospace;
-    font-weight: 500;
-    letter-spacing: 0;
+.input-switch {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: #f1f5f9;
+
+  button {
+    padding: 5px 12px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #64748b;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+
+    &.is-active {
+      background: #fff;
+      color: #4f46e5;
+      box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+    }
   }
 }
 
-.terminal-view {
+.input-view > .input-panel {
   display: flex;
-  min-height: 0;
   flex: 1;
-  overflow: hidden;
-  border: 1px solid #1e293b;
-  border-radius: 12px;
-  background: #020617;
-  box-shadow: inset 0 2px 14px rgb(0 0 0 / 35%);
+  flex-direction: column;
+  min-height: 0;
+}
 
-  .terminal-editor {
-    flex: 1;
-    min-height: 0;
+.input-panel > .input-snapshot {
+  flex: 1;
+  min-height: 0;
+}
+
+.raw-input-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 16px;
+  border-bottom: 1px solid rgb(148 163 184 / 14%);
+  background: rgb(15 23 42 / 60%);
+  color: #f1f5f9;
+  font-size: 13px;
+  font-weight: 600;
+
+  > .el-icon:first-child {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: rgb(129 140 248 / 14%);
+    color: #818cf8;
+    font-size: 16px;
   }
-  :deep(.cm-editor) {
-    height: 100%;
-    font-family: "Fira Code", ui-monospace, monospace;
-    font-size: 13px;
+}
+
+.raw-input-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 14px 16px;
+  overflow: auto;
+  color: #cbd5e1;
+  font-family: "Fira Code", ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+
+  &::-webkit-scrollbar {
+    width: 8px;
   }
-  :deep(.el-empty) {
-    margin: auto;
-  }
-  :deep(.el-empty__description p) {
-    color: #64748b;
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 4px;
+    background: rgb(148 163 184 / 20%);
   }
 }
 

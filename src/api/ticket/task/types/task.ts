@@ -95,6 +95,10 @@ export interface ListAttemptsResp {
   attempts: AutomationAttempt[]
 }
 
+export interface AttemptInputResp {
+  input?: import("@@/types/executionInput").ExecutionInputSnapshot
+}
+
 export interface LogsResp {
   logs: ExecutionLog[]
   max_id: number

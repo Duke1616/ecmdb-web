@@ -39,6 +39,7 @@ interface Props {
   previewContent?: string // 预览内容
   readOnly?: boolean // 是否只读
   ansi?: boolean
+  theme?: keyof typeof themes // 显式指定主题，缺省跟随全局明暗设置
 }
 
 const props = defineProps<Props>()
@@ -59,7 +60,7 @@ const config = reactive({
   indentWithTab: true,
   tabSize: 2,
   autofocus: !props.readOnly,
-  theme: useTheme().theme.value === Theme.Dark ? "oneDark" : "default"
+  theme: props.theme ?? (useTheme().theme.value === Theme.Dark ? "oneDark" : "default")
 })
 
 watch(
