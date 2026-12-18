@@ -18,3 +18,122 @@
     }
   }
 }
+
+// 治理类二次确认 (Governance Confirm)
+// NOTE: 数值不新造，全部取自平台既有弹窗语言 —— 12px 圆角与深阴影来自 Dialogs/Base，
+// 24px 留白、18px/600 标题、渐变实体键来自 close-dialog.scss，取消键沿用 u-gov-btn.is-ghost；
+// 只覆写 messagebox 自带 CSS 变量而非逐条 !important，让 63 处调用点与表单弹窗同构
+.el-message-box.governance-confirm {
+  --el-messagebox-width: 460px;
+  --el-messagebox-border-radius: 12px;
+  --el-messagebox-padding-primary: 24px;
+  --el-messagebox-title-color: #1e293b;
+  --el-messagebox-font-size: 18px;
+  --el-messagebox-content-font-size: 13px;
+  --el-messagebox-content-color: #475569;
+  --el-messagebox-font-line-height: 1.7;
+  --el-messagebox-box-shadow: 0 24px 56px rgba(15, 23, 42, 0.18), 0 10px 22px rgba(15, 23, 42, 0.08);
+
+  .el-message-box__header {
+    // 标题与正文靠 16px 呼吸，四周保持 24px 版心（同 close-dialog 的节奏）
+    padding-bottom: 16px;
+  }
+
+  .el-message-box__title {
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  .el-message-box__btns {
+    gap: 12px;
+
+    .el-button {
+      height: 34px;
+      min-width: 80px;
+      padding: 0 16px;
+      border: none;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+      // NOTE: MessageBox 会自动聚焦确认键，Element 默认给一圈同色 outline，读起来像双层边框；
+      // 焦点环保留（键盘可达性）但降饱和、贴边，不与按钮渐变打架
+      &:focus,
+      &:focus-visible {
+        outline: 2px solid rgba(148, 163, 184, 0.55);
+        outline-offset: 0;
+      }
+
+      // 实体键的焦点环跟随自身语义色，和按钮光晕同族，避免出现灰边压彩底
+      &.el-button--primary:focus,
+      &.el-button--primary:focus-visible {
+        outline-color: rgba(29, 78, 216, 0.45);
+      }
+
+      &.el-button--warning:focus,
+      &.el-button--warning:focus-visible {
+        outline-color: rgba(217, 119, 6, 0.45);
+      }
+
+      &.el-button--danger:focus,
+      &.el-button--danger:focus-visible {
+        outline-color: rgba(220, 38, 38, 0.45);
+      }
+    }
+
+    // 按钮间距交给 flex gap，避免与 Element 自带 margin 叠成 22px
+    .el-button + .el-button {
+      margin-left: 0;
+    }
+
+    .governance-confirm__cancel {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      color: #64748b;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+
+      &:hover {
+        background: #f8fafc;
+        border-color: #cbd5e1;
+        color: #475569;
+      }
+    }
+
+    .el-button--primary {
+      background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+      color: #ffffff;
+
+      &:hover {
+        background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+        box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+        transform: translateY(-1px);
+      }
+    }
+
+    .el-button--warning {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      box-shadow: 0 4px 12px rgba(217, 119, 6, 0.28);
+      color: #ffffff;
+
+      &:hover {
+        background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+        box-shadow: 0 6px 16px rgba(217, 119, 6, 0.36);
+        transform: translateY(-1px);
+      }
+    }
+
+    .el-button--danger {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+      box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+      color: #ffffff;
+
+      &:hover {
+        background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+        box-shadow: 0 6px 16px rgba(220, 38, 38, 0.32);
+        transform: translateY(-1px);
+      }
+    }
+  }
+}

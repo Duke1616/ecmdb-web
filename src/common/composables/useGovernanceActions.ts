@@ -30,9 +30,9 @@ export function useGovernanceActions() {
       await ElMessageBox.confirm(message, title, {
         confirmButtonText: "确定",
         cancelButtonText: "取消",
-        type: "warning",
-        buttonSize: "default",
+        customClass: "governance-confirm",
         confirmButtonClass: `el-button--${confirmType}`,
+        cancelButtonClass: "governance-confirm__cancel",
         draggable: true
       })
 
