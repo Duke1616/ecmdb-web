@@ -183,6 +183,33 @@ export interface BatchDeleteReq {
   ids: number[]
 }
 
+/** 停用账号请求 */
+export interface DisableUserReq {
+  id: number
+  /** 需同步停用的外部身份源标识，留空表示仅停用本地账号 */
+  providers?: string[]
+}
+
+/** 启用账号请求 */
+export interface EnableUserReq {
+  id: number
+}
+
+/** 停用时的外部身份源联动结果 */
+export interface LinkageResult {
+  provider: string
+  identity: string
+  success: boolean
+  message: string
+}
+
+/** 批量注销的逐账号结果 */
+export interface DeleteUserResult {
+  id: number
+  success: boolean
+  message?: string
+}
+
 /** 角色关联用户列表请求 */
 export interface ListRoleUsersReq extends ListUserRequest {
   role_code: string

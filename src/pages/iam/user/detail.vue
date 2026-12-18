@@ -12,11 +12,12 @@
       label: '完善资料',
       icon: Edit
     }"
+    :secondary-action="lifecycleActions.switchAction"
     :danger-action="
-      userInfo.is_member
+      lifecycleActions.canPurge
         ? {
             capability: IAM_CAPABILITIES.User.Delete,
-            label: '注销主体',
+            label: lifecycleActions.purgeLabel,
             icon: Delete
           }
         : undefined
@@ -24,7 +25,8 @@
     class="user-detail-page"
     @back="router.back()"
     @primary-action="handleEdit"
-    @danger-action="handleDelete"
+    @secondary-action="handleSwitch"
+    @danger-action="handlePurge"
   >
     <div v-loading="detailLoading" class="governance-body">
       <!-- 1. 身份安全状态条 -->
@@ -233,7 +235,9 @@ const {
   loading: detailLoading,
   editVisible,
   loadDetail,
-  handleDelete,
+  lifecycleActions,
+  handleSwitch,
+  handlePurge,
   handleEdit,
   handleEditSuccess,
   copyText

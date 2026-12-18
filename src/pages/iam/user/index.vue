@@ -10,7 +10,7 @@
     @search="handleRefresh"
     @refresh="handleRefresh"
     @primary-action="handleCreate"
-    @danger-action="handleBatchDelete"
+    @danger-action="handleBatchPurge"
   >
     <!-- 治理列表 -->
     <DataTable ref="tableRef" v-bind="tableProps" :columns="tableColumns">
@@ -29,8 +29,8 @@
       <!-- 账号状态 -->
       <template #status="{ row }">
         <div class="status-dot-group">
-          <span class="status-dot" :class="row.status === 'active' ? 'active' : 'disabled'" />
-          <span class="status-text">{{ row.status === "active" ? "正常" : "禁用" }}</span>
+          <span class="status-dot" :class="lifecycleStatusOf(row.status)" />
+          <span class="status-text">{{ LIFECYCLE_LABEL[lifecycleStatusOf(row.status)] }}</span>
         </div>
       </template>
 
@@ -72,7 +72,12 @@
 
       <!-- 操作权限: 重新接入 OperateBtn -->
       <template #actions="{ row }">
-        <OperateBtn :items="userOperateItems" :operate-item="row" :max-length="2" @route-event="handleOperate" />
+        <OperateBtn
+          :items="lifecycleOperateItems(row)"
+          :operate-item="row"
+          :max-length="2"
+          @route-event="handleOperate"
+        />
       </template>
     </DataTable>
 
@@ -83,7 +88,6 @@
 
 <script setup lang="ts">
 import { computed } from "vue"
-import { Edit, Delete } from "@element-plus/icons-vue"
 import ProGovernanceLayout from "@/common/components/ProGovernancePage/ProGovernanceLayout.vue"
 import DataTable from "@@/components/DataTable/index.vue"
 import AssetIdentityCell from "@@/components/AssetIdentityCell/index.vue"
@@ -91,6 +95,7 @@ import OperateBtn from "@@/components/OperateBtn/index.vue"
 import UserDialog from "./components/UserDialog.vue"
 import type { Column } from "@@/components/DataTable/types"
 import { useUserList } from "./composables/useUserList"
+import { LIFECYCLE_LABEL, canPurge, lifecycleOperateItems, lifecycleStatusOf } from "./composables/useUserLifecycle"
 import { usePermission } from "@/common/composables/usePermission"
 import { IAM_CAPABILITIES } from "@/common/auth/capability"
 import type { User } from "@/api/iam/user/type"
@@ -109,8 +114,10 @@ const {
   handleRefresh,
   handleCreate,
   handleEdit,
-  handleDelete,
-  handleBatchDelete,
+  handleDisable,
+  handleEnable,
+  handlePurge,
+  handleBatchPurge,
   selectedRows,
   handleSelectionChange,
   handleFormSuccess,
@@ -129,24 +136,19 @@ const tableProps = computed(() => ({
   currentPage: currentPage.value,
   showPagination: true,
   showSelection: true,
-  selectable: () => hasPermission(IAM_CAPABILITIES.User.BatchDelete),
+  // 后端要求先停用才能注销，未停用的行直接禁止勾选，避免整批被拒
+  selectable: (row: User) => hasPermission(IAM_CAPABILITIES.User.BatchDelete) && canPurge(row.status),
   tableProps: !hasPermission(IAM_CAPABILITIES.User.BatchDelete) ? { class: "selection-disabled" } : {},
   onSelectionChange: handleSelectionChange,
   onSizeChange: handleSizeChange,
   onCurrentChange: handleCurrentChange
 }))
 
-/**
- * 用户操作配置项
- */
-const userOperateItems = [
-  { name: "编辑", code: "edit", type: "primary", icon: Edit, capability: IAM_CAPABILITIES.User.Edit },
-  { name: "注销", code: "delete", type: "danger", icon: Delete, capability: IAM_CAPABILITIES.User.Delete }
-]
-
 const handleOperate = (row: User, code: string) => {
   if (code === "edit") handleEdit(row)
-  if (code === "delete") handleDelete(row)
+  if (code === "disable") handleDisable(row)
+  if (code === "enable") handleEnable(row)
+  if (code === "purge") handlePurge(row)
 }
 
 /**
@@ -244,8 +246,12 @@ const tableColumns = computed<Column[]>(() => {
       background-color: #10b981;
       box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
     }
-    &.disabled {
+    &.disable {
       background-color: #94a3b8;
+    }
+    &.deleting {
+      background-color: #f59e0b;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
     }
   }
   .status-text {

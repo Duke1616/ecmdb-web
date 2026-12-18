@@ -91,8 +91,24 @@ export function deleteUserApi(id: number) {
 
 /** 批量删除用户 */
 export function batchDeleteUsersApi(data: user.BatchDeleteReq) {
-  return instance.post<string>({
+  return instance.post<user.DeleteUserResult[]>({
     url: `${API_SERVICE.IAM}/user/batch_delete`,
+    data
+  })
+}
+
+/** 停用用户：本地立即吊销会话与凭据，providers 决定要联动停用的外部身份源 */
+export function disableUserApi(data: user.DisableUserReq) {
+  return instance.post<user.LinkageResult[]>({
+    url: `${API_SERVICE.IAM}/user/disable`,
+    data
+  })
+}
+
+/** 恢复已停用用户的本地登录能力 */
+export function enableUserApi(data: user.EnableUserReq) {
+  return instance.post<string>({
+    url: `${API_SERVICE.IAM}/user/enable`,
     data
   })
 }

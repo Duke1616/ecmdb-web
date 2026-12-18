@@ -1,14 +1,22 @@
 import { ref, computed, onMounted, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
-import { userDetailApi, deleteUserApi } from "@/api/iam/user"
+import { Lock, Unlock } from "@element-plus/icons-vue"
+import { IAM_CAPABILITIES } from "@/common/auth/capability"
+import { userDetailApi } from "@/api/iam/user"
 import type { User, Tenant } from "@/api/iam/user/type"
 import { useGovernanceActions } from "@/common/composables/useGovernanceActions"
+import { canPurge, lifecycleStatusOf, useUserLifecycle } from "./useUserLifecycle"
 import { formatTimestamp } from "@@/utils/day"
 
 export function useUserDetail() {
   const route = useRoute()
   const router = useRouter()
-  const { handleConfirmAction, handleCopy } = useGovernanceActions()
+  const { handleCopy } = useGovernanceActions()
+  const {
+    handleDisable,
+    handleEnable,
+    handlePurge: purgeUser
+  } = useUserLifecycle((action) => (action === "purge" ? router.back() : loadDetail()))
 
   // 1. 既然日志显示返回的是 User 对象，我们直接以 User 类型存储
   const rawData = ref<User>()
@@ -52,16 +60,32 @@ export function useUserDetail() {
     }
   )
 
-  const handleDelete = () => {
+  /** 详情页头部动作随状态流转：正常只能停用，停用后才能注销，注销中只留重试 */
+  const lifecycleActions = computed(() => {
+    const status = lifecycleStatusOf(userInfo.value?.status)
+    return {
+      canPurge: canPurge(userInfo.value?.status) && !!userInfo.value?.is_member,
+      purgeLabel: status === "deleting" ? "重试注销" : "注销主体",
+      switchAction:
+        status === "active"
+          ? { capability: IAM_CAPABILITIES.User.Disable, label: "停用主体", icon: Lock }
+          : status === "disable"
+            ? { capability: IAM_CAPABILITIES.User.Enable, label: "恢复主体", icon: Unlock }
+            : undefined
+    }
+  })
+
+  /** 头部同一个动作位承载停用与启用，按当前状态分发 */
+  const handleSwitch = () => {
     const target = userInfo.value
     if (!target) return
+    if (lifecycleStatusOf(target.status) === "active") handleDisable(target)
+    else handleEnable(target)
+  }
 
-    handleConfirmAction({
-      message: `确定要注销主体 "${target.nickname || target.username}" 吗？此操作将移除该主体所有关联权限。`,
-      api: () => deleteUserApi(target.id),
-      onSuccess: () => router.back(),
-      successMsg: "主体已成功注销"
-    })
+  const handlePurge = () => {
+    const target = userInfo.value
+    if (target) purgeUser(target)
   }
 
   const handleEdit = () => {
@@ -87,7 +111,9 @@ export function useUserDetail() {
     loading,
     editVisible,
     loadDetail,
-    handleDelete,
+    lifecycleActions,
+    handleSwitch,
+    handlePurge,
     handleEdit,
     handleEditSuccess,
     formatTimestamp,

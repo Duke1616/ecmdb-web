@@ -126,6 +126,10 @@ export const IAM_CAPABILITIES = {
     Detail: "iam:user:get",
     /** 注销/删除用户 */
     Delete: "iam:user:delete",
+    /** 停用用户 */
+    Disable: "iam:user:disable",
+    /** 启用用户 */
+    Enable: "iam:user:enable",
     /** 批量删除用户 */
     BatchDelete: "iam:user:batch_delete",
     /** 重置密码 */

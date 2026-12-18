@@ -1,9 +1,9 @@
 import { ref, computed } from "vue"
-import { listUsersApi, deleteUserApi, batchDeleteUsersApi } from "@/api/iam/user"
+import { listUsersApi, batchDeleteUsersApi } from "@/api/iam/user"
 import type { User, ListUserRequest } from "@/api/iam/user/type"
 import { useListManager } from "@/common/composables/useListManager"
-import { useGovernanceActions } from "@/common/composables/useGovernanceActions"
 import { useSelectionAction } from "@/common/composables/useSelectionAction"
+import { canPurge, useUserLifecycle } from "./useUserLifecycle"
 
 export function useUserList() {
   // 使用通用列表管理器
@@ -24,17 +24,24 @@ export function useUserList() {
   })
 
   // 交互与动作管理器
-  const { handleConfirmAction } = useGovernanceActions()
   const { selectedRows, handleSelectionChange, runSelectionAction } = useSelectionAction<User>()
+  const { handleDisable, handleEnable, handlePurge } = useUserLifecycle(loadData)
   const formVisible = ref(false)
   const currentEditId = ref<number | null>(null)
 
-  const handleBatchDelete = () => {
+  const handleBatchPurge = () => {
     runSelectionAction({
-      message: (items) => `确定要注销选中的 ${items.length} 个用户吗？此操作不可逆。`,
+      title: "批量注销确认",
+      emptyMsg: "没有可注销的主体：仅已停用或注销中的账号允许注销",
+      // 后端会逐条拒绝未停用主体，提交前先过滤，避免整批失败
+      getItems: (rows) => rows.filter((row) => canPurge(row.status)),
+      message: (items) => {
+        const skipped = selectedRows.value.length - items.length
+        return `将永久注销 ${items.length} 个主体${skipped ? `，已忽略 ${skipped} 个未停用主体` : ""}，关联的角色、策略、租户与令牌一并清除，不可恢复。`
+      },
       api: (items) => batchDeleteUsersApi({ ids: items.map((r) => r.id) }),
       onSuccess: loadData,
-      successMsg: "选中的用户已成功注销"
+      successMsg: "选中的主体已注销"
     })
   }
 
@@ -46,15 +53,6 @@ export function useUserList() {
   const handleEdit = (row: User) => {
     currentEditId.value = row.id
     formVisible.value = true
-  }
-
-  const handleDelete = (row: User) => {
-    handleConfirmAction({
-      message: `确定要注销用户 "${row.username} (${row.nickname})" 吗？此操作不可逆。`,
-      api: () => deleteUserApi(row.id),
-      onSuccess: loadData,
-      successMsg: "主体已成功注销"
-    })
   }
 
   const handleFormSuccess = () => {
@@ -75,8 +73,10 @@ export function useUserList() {
     handleRefresh,
     handleCreate,
     handleEdit,
-    handleDelete,
-    handleBatchDelete,
+    handleDisable,
+    handleEnable,
+    handlePurge,
+    handleBatchPurge,
     selectedRows,
     handleSelectionChange,
     handleFormSuccess,

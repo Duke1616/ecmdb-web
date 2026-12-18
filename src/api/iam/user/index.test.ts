@@ -18,6 +18,8 @@ vi.mock("@@/utils/service", () => ({
 }))
 
 import {
+  disableUserApi,
+  enableUserApi,
   createPersonalTokenApi,
   deletePersonalTokenApi,
   listPersonalTokensApi,
@@ -55,6 +57,22 @@ describe("iam user personal token api", () => {
     await deletePersonalTokenApi(12)
     expect(deleteMock).toHaveBeenCalledWith({
       url: "/iam/user/tokens/12"
+    })
+  })
+})
+
+describe("iam user lifecycle api", () => {
+  it("disable 与 enable 走独立的停用/启用端点", async () => {
+    await disableUserApi({ id: 7 })
+    expect(postMock).toHaveBeenCalledWith({
+      url: "/iam/user/disable",
+      data: { id: 7 }
+    })
+
+    await enableUserApi({ id: 7 })
+    expect(postMock).toHaveBeenCalledWith({
+      url: "/iam/user/enable",
+      data: { id: 7 }
     })
   })
 })

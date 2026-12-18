@@ -1,6 +1,7 @@
 import { computed, type Ref } from "vue"
 import type { User } from "@/api/iam/user/type"
 import type { StatusItem } from "@/common/components/Governance/StatusStrip.vue"
+import { LIFECYCLE_LABEL, LIFECYCLE_TONE, lifecycleStatusOf } from "./useUserLifecycle"
 
 /**
  * 用户详情页面共享的展示数据计算逻辑
@@ -19,9 +20,9 @@ export function useUserDisplayItems(user: Ref<User | undefined>) {
       },
       {
         label: "账号状态",
-        value: user.value.status === "active" ? "正常" : "已禁用",
+        value: LIFECYCLE_LABEL[lifecycleStatusOf(user.value.status)],
         dot: true,
-        type: user.value.status === "active" ? "success" : "danger"
+        type: LIFECYCLE_TONE[lifecycleStatusOf(user.value.status)]
       },
       {
         label: "MFA 状态",
